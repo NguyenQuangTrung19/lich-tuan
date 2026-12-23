@@ -2,7 +2,7 @@
 
 **[Mở Lịch tuần trên web](https://nguyenquangtrung19.github.io/lich-tuan/)**
 
-Ứng dụng giúp Thường trực Đảng ủy xã Hòa Hội lập lịch công tác từ giấy mời, công văn Word và PDF. Ứng dụng nhận dạng chữ tiếng Việt trên bản scan, hỗ trợ quản lý sáu danh mục và xuất bảng lịch Word khổ A4 ngang.
+Ứng dụng giúp Thường trực Đảng ủy xã Hòa Hội lập lịch công tác từ giấy mời, công văn Word và PDF. Ứng dụng nhận dạng chữ tiếng Việt trên bản scan, hỗ trợ quản lý sáu danh mục và xuất bảng lịch Word và PDF khổ A4 ngang.
 
 ## Dùng trên web
 
@@ -24,7 +24,9 @@ Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần
 3. Chọn từng dòng trong danh sách hoặc dùng hai mũi tên để đối chiếu từng mục với văn bản gốc. Đánh dấu những mục muốn thêm, sửa tiêu đề, ngày, giờ bắt đầu, địa điểm rồi bấm **Thêm vào lịch**. Mốc chuẩn bị và nội dung tương tự cùng giờ được bỏ chọn sẵn. Khi nhập nhiều tuần, trang mở tuần của mục đầu tiên đã chọn.
 4. Dùng **Bảng tuần** để xem theo buổi hoặc **Danh sách** để đọc đầy đủ tiêu đề và địa điểm. Trên điện thoại, chế độ **Gọn** giới hạn tiêu đề ở hai dòng. Bấm một ngày để lọc, bấm **Cả tuần** để bỏ lọc. Dùng hai mũi tên để chuyển tuần hoặc bấm số tuần để mở lịch tháng. Nhấn `/` để tìm trong tuần, có thể gõ không dấu.
 5. Bấm một cuộc họp để sửa, phân công hoặc xóa. Dùng **Thêm lịch** để nhập thủ công. Dấu **+** trong ô của bảng tuần điền sẵn ngày và giờ gợi ý theo buổi (08:00, 14:00 hoặc 19:00). Giờ dùng định dạng 24 giờ từ **00:00** đến **23:59**. Bấm biểu tượng đồng hồ để chọn giờ và phút, hoặc nhập `1400` để điền `14:00`. Khi nhập tài liệu, `2:00 PM` và `2 giờ chiều` được đọc là `14:00`. Nếu thiếu thông tin về buổi, `2:00` được hiểu là `02:00`.
-6. Bấm **Xuất Word**, kiểm tra số tuần, ngày lập và người ký. **Tải Word** xuất cả tuần đang chọn, kể cả các mục tạm ẩn khi tìm kiếm. Mẫu A4 ngang có 9 cột, giữ sẵn phần nơi nhận và chức danh Phó Chánh Văn phòng. Kiểm tra lại trước khi phát hành. Muốn có PDF, mở kết quả trong Word rồi chọn lưu dưới dạng PDF.
+6. Kiểm tra **Số công văn** khi duyệt tệp. Ứng dụng tìm số và ký hiệu ở đầu văn bản Word, PDF hoặc bản scan. Nếu thiếu số hoặc nhận dạng sai, có thể nhập hoặc sửa trực tiếp. Lịch và bản xuất tự thêm phần dẫn sau tiêu đề, ví dụ **Họp giao ban (Theo 123-CV/ĐU)**.
+7. Cột **Trạng thái** mặc định là **Đang diễn ra** cho cả lịch mới và lịch cũ chưa có trạng thái. Khi có thông báo hoãn, mở cuộc họp, chọn **Tạm hoãn** và lưu. Chọn lại **Đang diễn ra** để bỏ đánh dấu. Trạng thái do người soạn chọn, không tự thay đổi theo đồng hồ.
+8. Bấm **Xuất lịch**, kiểm tra số tuần, ngày lập và người ký rồi chọn **Tải Word** hoặc **Tải PDF**. Bản xuất gồm cả tuần đang chọn, kể cả các mục tạm ẩn khi tìm kiếm. Mẫu A4 ngang giữ 9 cột, phần nơi nhận và chức danh Phó Chánh Văn phòng. Các cuộc tạm hoãn có chữ đỏ trên nền đỏ nhạt, không thêm cột trạng thái. Kiểm tra lại trước khi phát hành.
 
 Ứng dụng nhận dạng theo mẫu câu tiếng Việt. Với khoảng giờ, bảng lấy giờ bắt đầu. Tuần bắt đầu từ thứ Hai, số tuần tính từ thứ Hai đầu tiên của năm và có thể chỉnh qua nút ba chấm. PDF dạng bảng phù hợp nhất khi có khung kẻ rõ như mẫu 9 cột. Bản Word gốc giữ cấu trúc các cột tốt nhất. Luôn đối chiếu khi văn bản xuống dòng, có nhiều mốc thời gian hoặc bố cục khác mẫu.
 

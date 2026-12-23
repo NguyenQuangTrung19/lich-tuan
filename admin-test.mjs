@@ -60,6 +60,8 @@ try{
   assert.match(await reader.innerText('.entry'),/Họp đầu tuần/)
   await editor.click('#create')
   await editor.fill('[name=title]','Thảo luận')
+  await editor.fill('[name=reference]','123/GM-UBND')
+  await editor.selectOption('[name=status]','postponed')
   await editor.fill('[name=date]',date)
   await editor.fill('[name=time]','09:00')
   offline=true
@@ -71,6 +73,8 @@ try{
   await editor.waitForSelector('#modal',{state:'hidden'})
   await reader.click('#refresh')
   await reader.waitForSelector('.entry:has-text("Thảo luận")')
+  assert.match(await reader.innerText('.entry.postponed'),/Thảo luận \(Theo 123\/GM-UBND\)/)
+  assert.match(await reader.innerText('.entry.postponed .event-status'),/Tạm hoãn/)
   assert.equal(await reader.locator('.entry').count(),2)
   const other=await open(site+'?tuan='+day+'#soan')
   await other.evaluate(()=>localStorage.setItem('lich-tuan-hoa-hoi-v1',JSON.stringify({

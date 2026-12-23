@@ -1,6 +1,7 @@
 import {unzipSync,zipSync,strFromU8,strToU8} from 'fflate'
 import {createScanner,needsOCR} from './ocr.js'
-import {add,display,getDate,parseLetter,parseRow,period,plain,simpleTable,weekdays} from './schedule.js'
+import {headings,red,tint,weekRows} from './week-output.js'
+import {getDate,parseLetter,parseRow,plain,simpleTable} from './schedule.js'
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const parts = (node,tag) => Array.from(node.getElementsByTagNameNS(w,tag))
@@ -16,28 +17,35 @@ function cells(row) {
   return parts(row,'tc').map(c=>parts(c,'p').map(p=>plain(paragraph(p))).filter(Boolean).join('\n'))
 }
 function readWord(bytes) {
-  const file = unzipSync(bytes,{filter:f=>f.name==='word/document.xml' && f.originalSize<24*1024*1024})
+  const file = unzipSync(bytes,{filter:f=>/^word\/(?:document|header\d+)\.xml$/.test(f.name) && f.originalSize<24*1024*1024})
   if(!file['word/document.xml']) throw Error('Cần file .docx hợp lệ, không khóa và có nội dung dưới 24 MB.')
   const doc = xml(file['word/document.xml'])
   const rows=[]
   for(const t of parts(doc,'tbl')) {
-    const lines=parts(t,'tr').map(cells)
+    const source=parts(t,'tr')
+    const lines=source.map(cells)
     const header=lines.findIndex(row=>/buổi/iu.test(row[1]) && /nội dung công tác/iu.test(plain(row[2]||'')))
     if(header<0) {
       rows.push(...simpleTable(lines))
       continue
     }
     let date='',session=''
-    for(const row of lines.slice(header+1)) {
+    for(const [index,row] of lines.slice(header+1).entries()) {
       const day=getDate(row[0]||'')
       if(day&&day!==date)session=''
       date=day||date
       session=plain(row[1]||'')||session
       const event=parseRow(row,date,session)
-      if(event)rows.push(event)
+      if(event){
+        const contentCell=parts(source[header+1+index],'tc')[2]
+        if(parts(contentCell,'shd').some(sh=>sh.getAttributeNS(w,'fill')===tint))event.status='postponed'
+        rows.push(event)
+      }
     }
   }
-  return rows.length ? rows : parseLetter(parts(doc,'p').map(paragraph).join('\n'))
+  if(rows.length)return rows
+  const headers=Object.keys(file).filter(path=>path.startsWith('word/header')).map(path=>xml(file[path]))
+  return parseLetter([...headers,doc].flatMap(part=>parts(part,'p').map(paragraph)).join('\n'))
 }
 
 function textLines(items) {
@@ -102,7 +110,10 @@ async function readGrid(page,items,state) {
     state.date=day||state.date
     const cells=Array.from({length:9},(_,c)=>plain(field(c,top,bottom)))
     state.session=cells[1]||state.session
-    result.push(parseRow(cells,state.date,state.session))
+    const event=parseRow(cells,state.date,state.session)
+    const offset=((top+3)*width+cols[2]+3)*4
+    if(event&&Math.abs(data[offset]-253)<3&&Math.abs(data[offset+1]-226)<3&&Math.abs(data[offset+2]-226)<3)event.status='postponed'
+    if(event)result.push(event)
   }
   return result
 }
@@ -211,56 +222,41 @@ function decode(data) {
 export function exportWeek(events,start,number,issue,signer) {
   const files=unzipSync(decode(TEMPLATE))
   const doc=xml(files['word/document.xml'])
-  const [year,month,day]=issue.split('-')
-  const slots={
-    '{{week}}':`(Lịch tuần thứ ${number} từ ngày ${display(start)} đến ngày ${display(add(start,6))})`,
-    '{{issue}}': issue ? `Hòa Hội, ngày ${day} tháng ${month} năm ${year}` : 'Hòa Hội, ngày      tháng      năm      ',
-    '{{signer}}': signer,
-  }
+  const text=headings(start,number,issue)
+  const slots={'{{week}}':text.week,'{{issue}}':text.issue,'{{signer}}':signer}
   for(const t of parts(doc,'t')) if(Object.hasOwn(slots,t.textContent))t.textContent=slots[t.textContent]
   const table=parts(doc,'tbl')[1]
   const proto=parts(table,'tr').at(-1)
   proto.remove()
-  for(let i=0;i<7;i++) {
-    const date=add(start,i)
-    const dayEvents=events.filter(e=>e.date===date)
-    let firstOfDay=true
-    for(const session of ['Sáng','Chiều','Tối']) {
-      const list=dayEvents.filter(e=>period(e.time)===session)
-      if(!list.length && (session==='Tối' || i>=5 && session==='Chiều'))continue
-      if(!list.length)list.push({})
-      list.forEach((e,j)=>{
-        const row=proto.cloneNode(true)
-        const values=[firstOfDay?weekdays[i]+'\n'+display(date):'',j?'':session,
-          e.time? e.time.replace(':','g')+'. '+e.title:'',e.chair,e.guests,e.prepare,e.place,e.lead,e.staff]
-        parts(row,'tc').forEach((cell,c)=>{
-          const prop=parts(cell,'tcPr')[0]
-          if(c<2) {
-            const merge=doc.createElementNS(w,'w:vMerge')
-            merge.setAttributeNS(w,'w:val',(c===0?firstOfDay:j===0)?'restart':'continue')
-            prop.insertBefore(merge,parts(prop,'tcBorders')[0]||prop.firstChild.nextSibling)
-          }
-          const p=parts(cell,'p')[0]
-          const lines=(values[c]||'').split('\n')
-          lines.forEach((line,index)=>{
-            const node=index ? p.cloneNode(true):p
-            parts(node,'t')[0].textContent=line.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')
-            if(index)cell.appendChild(node)
-          })
-        })
-        // Keep short days together across page breaks, and keep the end
-        // of the weekend grid with the distribution/signature block.
-        const lastOfDay = session===(i<5?'Chiều':'Sáng') && j===list.length-1
-        if(i>=5 || (!lastOfDay && session!=='Tối' && dayEvents.length<=5)) {
-          for(const prop of parts(row,'pPr')) {
-            const style=parts(prop,'pStyle')[0]
-            prop.insertBefore(doc.createElementNS(w,'w:keepNext'),style?.nextSibling||null)
-          }
+  for(const {values,postponed,daySpan,sessionSpan,keep} of weekRows(events,start)){
+    const row=proto.cloneNode(true)
+    parts(row,'tc').forEach((cell,c)=>{
+      const prop=parts(cell,'tcPr')[0]
+      if(c<2){
+        const merge=doc.createElementNS(w,'w:vMerge')
+        merge.setAttributeNS(w,'w:val',(c===0?daySpan:sessionSpan)?'restart':'continue')
+        prop.insertBefore(merge,parts(prop,'tcBorders')[0]||prop.firstChild.nextSibling)
+      }else if(postponed){
+        const fill=parts(prop,'shd')[0]
+        fill.removeAttributeNS(w,'themeFill')
+        fill.setAttributeNS(w,'w:fill',tint)
+        for(const color of parts(cell,'color')){
+          color.removeAttributeNS(w,'themeColor')
+          color.setAttributeNS(w,'w:val',red)
         }
-        firstOfDay=false
-        table.appendChild(row)
+      }
+      const p=parts(cell,'p')[0]
+      ;(values[c]||'').split('\n').forEach((line,index)=>{
+        const node=index?p.cloneNode(true):p
+        parts(node,'t')[0].textContent=line.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')
+        if(index)cell.appendChild(node)
       })
+    })
+    if(keep)for(const prop of parts(row,'pPr')){
+      const style=parts(prop,'pStyle')[0]
+      prop.insertBefore(doc.createElementNS(w,'w:keepNext'),style?.nextSibling||null)
     }
+    table.appendChild(row)
   }
   files['word/document.xml']=strToU8(new XMLSerializer().serializeToString(doc))
   return new Blob([zipSync(files)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})

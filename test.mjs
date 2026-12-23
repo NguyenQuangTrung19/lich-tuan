@@ -17,7 +17,7 @@ test('Danh mục mới nhận dữ liệu cũ một lần và không phục hồ
   assert.equal(toggleLine(data.events[0].guests,'Tổ 1'),'- Tổ 2')
   assert.equal(toggleLine('Tổ 1','Tổ 2'),'Tổ 1\nTổ 2')
 })
-import {add,getDate,monday,parseLetter,parseRow,period,similar,simpleTable,weekNumber} from './schedule.js'
+import {add,getDate,letterReference,meetingTitle,statusText,monday,parseLetter,parseRow,period,similar,simpleTable,weekNumber} from './schedule.js'
 
 test('Sửa số 0 bị nhận dạng thành chữ O trong giờ và giữ nguyên tên riêng',()=>{
   const text='GIẦY MỜI\nHội nghị trực tuyển tại xã Hòa Hội\nThời gian: O8 giờ 3O phút,\nngày 22/12/2026'
@@ -95,6 +95,10 @@ test('Chỉ nhận dữ liệu lịch trong đúng tuần, loại tệp và nộ
   const meeting={date:day,time:'14:30',title:'Họp giao ban',chair:'A'}
   const accepts=entry=>validWeek(day,{number:11,events:[entry]})
   assert.equal(accepts(meeting),true)
+  assert.equal(accepts({...meeting,status:'postponed',reference:'3861-CV/BNCTU'}),true)
+  assert.equal(accepts({...meeting,status:'active'}),true)
+  assert.equal(accepts({...meeting,status:'other'}),false)
+  assert.equal(accepts({...meeting,reference:'a'.repeat(97)}),false)
   for(const item of [{file:'invitation.pdf'},{evidence:'OCR'},{date:'2027-03-22'},{date:'2027-02-31'},{time:'24:30'},{title:' '}])
     assert.equal(accepts({...meeting,...item}),false)
   assert.equal(validWeek(day,{number:11,events:[meeting],transcript:[]}),false)
@@ -132,4 +136,21 @@ test('Đọc giờ chiều trong giấy mời và cột buổi của bảng lị
   assert.equal(row.title,'Họp giao ban')
   const table=simpleTable([['Ngày','Buổi','Giờ','Nội dung'],['21/12/2026','Chiều','02:00','Họp'],['','','3:15','Họp tiếp']])
   assert.deepEqual(table.map(e=>e.time),['14:00','15:15'])
+})
+
+test('Đọc số và ký hiệu của văn bản đang nhập, bỏ qua các văn bản được viện dẫn',()=>{
+  const invite='GIẤY MỜI\nHọp giao ban\nKính gửi: các đơn vị\nTheo Công văn\nsố 14-CV/ĐU\nThời gian: 14 giờ ngày 14/03/2027'
+  const [e]=parseLetter('Số: 3861-CV/BNCTU\n'+invite)
+  assert.equal(e.reference,'3861-CV/BNCTU')
+  assert.equal(statusText(e),'Đang diễn ra')
+  assert.equal(meetingTitle(e),'Họp giao ban (Theo 3861-CV/BNCTU)')
+  assert.equal(meetingTitle({...e,title:meetingTitle(e)}),meetingTitle(e))
+  assert.equal(parseLetter('Số       -CV/BNCTU\n'+invite)[0].reference,'')
+  assert.equal(letterReference('Số: 52/GM-UBND'), '52/GM-UBND')
+  assert.equal(letterReference('Sô: O2 – CV / ĐU'), '02-CV/ĐU')
+  const row=parseRow(['','Sáng','08g00. Họp giao ban (Theo 3861-\nCV/BNCTU)'],'2027-03-14')
+  assert.equal(row.reference,e.reference)
+  assert.equal(row.title,e.title)
+  assert.equal(simpleTable([['Ngày','Giờ họp','Nội dung','Số công văn'],
+    ['23/12/2026','8g00','Họp tháng','13-CV/ĐU']])[0].reference,'13-CV/ĐU')
 })

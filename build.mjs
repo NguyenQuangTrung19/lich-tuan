@@ -22,6 +22,8 @@ const worker=read(engine+'.js')+'\n'+ocr.outputFiles[0].text
 const bundle = await build({
   entryPoints:['app.js'],bundle:true,minify:true,write:false,format:'iife',target:'chrome130',
   define:{
+    TINO_REGULAR:as64(modules+'@expo-google-fonts/tinos/400Regular/Tinos_400Regular.ttf'),
+    TINO_BOLD:as64(modules+'@expo-google-fonts/tinos/700Bold/Tinos_700Bold.ttf'),
     PDF_WORKER:as64(pdf+'build/pdf.worker.min.mjs'),TEMPLATE:as64('mau.docx'),
     JBIG2:as64(pdf+'wasm/jbig2.wasm'),OPENJPEG:as64(pdf+'wasm/openjpeg.wasm'),
     'import.meta.url':'location.href', SEED:JSON.stringify(seed)
@@ -32,8 +34,9 @@ const fonts=['manrope','inter'].map(name=>{
   return read(dir+'wght.css').split('/* '+name+'-vietnamese')[1]
     .replace(/^.*?\*\//,'').replace(/url\(\.\/(.*?)\)/g,(_,path)=>'url(data:font/woff2;base64,'+readFileSync(dir+path).toString('base64')+')')
 }).join('\n')
-const licenses=['pdfjs-dist','lucide','fflate','@fontsource-variable/manrope','@fontsource-variable/inter','tesseract.js-core']
+const licenses=['pdfmake','@expo-google-fonts/tinos','pdfjs-dist','lucide','fflate','@fontsource-variable/manrope','@fontsource-variable/inter','tesseract.js-core']
   .map(name=>name+'\n'+read(modules+name+'/LICENSE')).join('\n\n')
+  +'\n'+read(modules+'@expo-google-fonts/tinos/LICENSE_FONT')
   +['JBIG2','OPENJPEG','PDFJS_JBIG2','PDFJS_OPENJPEG'].map(name=>'\n'+read(pdf+'wasm/LICENSE_'+name)).join('')
   +'\nVietnamese traineddata for Tesseract (Apache-2.0), distributed via @tesseract.js-data/vie.'
 const html=read('index.html').replace('/*STYLES*/',()=>fonts+read('app.css'))

@@ -1,0 +1,35 @@
+import {add,display,meetingTitle,period,weekdays} from './schedule.js'
+
+export const red='B4232B', tint='FDE2E2'
+
+// The two outputs share the same nine columns. The date and session cells
+// span multiple meetings, so only the meeting-specific cells get colored.
+export function weekRows(events,start){
+  const rows=[]
+  for(let i=0;i<7;i++){
+    const date=add(start,i)
+    const daily=events.filter(e=>e.date===date)
+    const dayStart=rows.length
+    for(const session of ['Sáng','Chiều','Tối']){
+      const list=daily.filter(e=>period(e.time)===session)
+      if(!list.length&&(session==='Tối'||i>=5&&session==='Chiều'))continue
+      if(!list.length)list.push({})
+      for(const [j,e] of list.entries()){
+        const values=[rows.length===dayStart?weekdays[i]+'\n'+display(date):'',j?'':session,
+          e.time?e.time.replace(':','g')+'. '+meetingTitle(e):'',e.chair,e.guests,e.prepare,e.place,e.lead,e.staff]
+        rows.push({values,postponed:e.status==='postponed',sessionSpan:j?0:list.length,daySpan:0,
+          keep:i>=5||(session!=='Tối'&&daily.length<=5)})
+      }
+    }
+    rows[dayStart].daySpan=rows.length-dayStart
+    if(i<5)rows.at(-1).keep=false
+  }
+  return rows
+}
+export function headings(start,number,issue){
+  const [year,month,day]=issue.split('-')
+  return {
+    week:`(Lịch tuần thứ ${number} từ ngày ${display(start)} đến ngày ${display(add(start,6))})`,
+    issue:issue?`Hòa Hội, ngày ${day} tháng ${month} năm ${year}`:'Hòa Hội, ngày      tháng      năm      '
+  }
+}

@@ -2,6 +2,7 @@
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
+import {unzipSync,strFromU8} from 'fflate'
 import {readFile} from 'node:fs/promises'
 
 const browser=await chromium.launch({channel:'msedge',headless:true})
@@ -33,6 +34,7 @@ try {
   await page.click('#next')
   assert.equal(await page.locator('.entry').count(),0)
   await page.click('#prev')
+  assert.equal(await page.innerText('.entry .event-status'),'Đang diễn ra')
   await page.click('#search')
   await page.fill('#query','giao ban')
   assert.equal(await page.locator('.entry').count(),1)
@@ -45,7 +47,7 @@ try {
   await page.click('#delete')
   assert.equal(await page.locator('.entry').count(),0)
   const doc=await context.newPage()
-  await doc.setContent('<meta charset="utf-8"><h2>Giấy mời họp đánh giá kết quả</h2><p>Thời gian: 8 giờ 30 phút, ngày 06/01/2027</p><p>Địa điểm: Phòng A</p>')
+  await doc.setContent('<meta charset="utf-8"><p>Số: 3861-CV/BNCTU</p><h2>Giấy mời họp đánh giá kết quả</h2><p>Thời gian: 8 giờ 30 phút, ngày 06/01/2027</p><p>Địa điểm: Phòng A</p>')
   const pdf=await doc.pdf()
   // Render a second, independent invitation as pixels only, with no text layer.
   await doc.setContent('<style>@page{size:A4;margin:0}body{margin:0}canvas{width:100%;display:block}</style><canvas width="1650" height="2250"></canvas>')
@@ -55,6 +57,7 @@ try {
     ctx.fillRect(0,0,1650,2250)
     ctx.fillStyle='black'
     ctx.font='bold 50px Arial'
+    ctx.fillText('Số: 3861-CV/BNCTU',180,90)
     ctx.fillText('GIẤY MỜI',640,195)
     ctx.font='40px Arial'
     ctx.fillText('Họp giao ban tháng ba',180,340)
@@ -78,6 +81,7 @@ try {
   await page.click('#nextItem')
   assert.equal(await page.locator('article:visible').count(),1)
   assert.equal(await page.inputValue('article:visible [name=title]'),'Họp đánh giá kết quả')
+  assert.equal(await page.inputValue('article:visible [name=reference]'),'3861-CV/BNCTU')
   await page.click('article:visible .time24 + button')
   await page.click('#timePicker [data-clock="14"]')
   await page.selectOption('#timePicker select','00')
@@ -99,6 +103,34 @@ try {
   assert.equal(await page.inputValue('[name=guests]'),'Tổ 1\nTổ 2')
   assert.equal(await page.inputValue('[name=title]'),'Họp giao ban <thử> & báo cáo')
   await page.click('.modalHead .cancel')
+  // Two meetings share a session. Only the second is postponed.
+  await page.locator('.entry').last().click()
+  await fill('time','09:15')
+  await page.selectOption('[name=status]','postponed')
+  await page.click('dialog .primary')
+  await page.reload()
+  assert.equal(await page.innerText('.postponed .event-status'),'Tạm hoãn')
+  for(const ext of ['docx','pdf']){
+    await page.click('#export')
+    const downloading=page.waitForEvent('download')
+    await page.click(ext==='docx'?'#modal .footer .primary':'#pdfExport')
+    const buffer=await readFile(await (await downloading).path())
+    if(ext==='docx'){
+      const xml=strFromU8(unzipSync(buffer)['word/document.xml'])
+      assert.doesNotMatch(xml,/Trạng thái|Tạm hoãn|Đang diễn ra/)
+      assert.equal(xml.match(/w:fill="FDE2E2"/g)?.length,7)
+      assert.match(xml,/w:color w:val="B4232B"/)
+      assert.equal(xml.match(/\(Theo 3861-CV\/BNCTU\)/g)?.length,1)
+    }
+    const mimeType=ext==='docx'?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/pdf'
+    await page.setInputFiles('#files',{name:'week.'+ext,mimeType,buffer})
+    await page.waitForSelector('#modal[open]')
+    const values=name=>page.locator('article [name='+name+']').evaluateAll(nodes=>nodes.map(n=>n.value))
+    assert.deepEqual(await values('status'),['active','postponed'])
+    assert.deepEqual(await values('reference'),['','3861-CV/BNCTU'])
+    assert.deepEqual(await values('time'),['08:30','09:15'])
+    await page.click('.modalHead .cancel')
+  }
   page.setDefaultTimeout(30000)
   await page.setInputFiles('#files',scan)
   await page.click('#stop')
@@ -110,6 +142,7 @@ try {
   assert.match(await page.locator('.transcript h3').last().textContent(),/Mixed.pdf · Trang 2/)
   for(const box of await page.locator('article').all()){
     assert.equal(await box.locator('[name=title]').inputValue(),'Họp giao ban tháng ba')
+    assert.equal(await box.locator('[name=reference]').inputValue(),'3861-CV/BNCTU')
     assert.equal(await box.locator('[name=date]').inputValue(),'15/03/2027')
     assert.equal(await box.locator('[name=time]').inputValue(),'14:30')
   }

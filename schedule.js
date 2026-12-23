@@ -26,6 +26,25 @@ export function getDate(s) {
   const date = [m[3],pad(m[2]),pad(m[1])].join('-')
   return iso(local(date))===date ? date : ''
 }
+// Only read the issuing number from the letterhead, not other documents
+// mentioned later in the invitation or in the legal grounds.
+export function letterReference(text){
+  const header=text.normalize('NFC').split(/kính\s+gửi|căn\s+cứ|thực\s+hiện|theo\s+công\s+văn|thời\s+gian\s*[:：]/iu)[0]
+    .split(/\r?\n/).slice(0,18).join('\n')
+  const match=header.match(/(?:^|\n|[ \t]{2,}|[|*]\s*)\s*(?:số|sô|so|s0)\s*[:：.]?\s*([0-9O]{1,7}\s*(?:[-–—]\s*[A-ZĐ]{1,12}\s*\/\s*[A-ZĐ][A-ZĐ0-9.]*|\/\s*(?:\d{4}\s*\/\s*)?[A-ZĐ][A-ZĐ0-9.]*)(?:\s*[-–—]\s*[A-ZĐ][A-ZĐ0-9.]*)*)/iu)
+  if(!match)return ''
+  return match[1].replace(/^[0-9O]+/i,n=>n.replace(/o/gi,'0')).replace(/\s/g,'').replace(/[–—]/g,'-').replace(/\.+$/,'').toUpperCase()
+}
+export function splitReference(title){
+  const match=title.match(/\s*\(Theo\s+([0-9][\p{L}\d./–—_\s-]{1,120})\)\s*$/iu)
+  return match?{title:title.slice(0,match.index).trim(),reference:match[1].replace(/\s/g,'')}:{title}
+}
+export function meetingTitle(e){
+  const ref=plain(e.reference||'')
+  return ref&&splitReference(e.title).reference!==ref?e.title+' (Theo '+ref+')':e.title
+}
+export const statusText=e=>e.status==='postponed'?'Tạm hoãn':'Đang diễn ra'
+
 const clockPattern = /(?<![\d/])([01]?\d|2[0-3])\s*(?:(?:giờ|[hg])\s*(?:([0-5]?\d)(?!\d)\s*(?:phút|p\b)?)?|:\s*([0-5]\d)(?!\d))(?:\s*(?:buổi\s+)?(chiều|tối|sáng|trưa|[ap]\.?m\.?))?(?![\p{L}\d])/giu
 function clock(match,session='') {
   let hour=Number(match[1])
@@ -42,7 +61,7 @@ export function parseRow(cells,date,session=cells[1]||'') {
   if(!content) return null
   const m = [...content.matchAll(clockPattern)][0]
   const [, , ,chair,guests,prepare,place,lead,staff] = cells
-  return {date,time:m ? clock(m,session) : '',title:m ? content.replace(m[0],'').replace(/^\s*[.:\-–]?\s*/,'') : content,
+  return {date,time:m ? clock(m,session) : '',...splitReference(m ? content.replace(m[0],'').replace(/^\s*[.:\-–]?\s*/,'') : content),
     chair,guests,prepare,place,lead,staff}
 }
 
@@ -88,7 +107,12 @@ export function parseLetter(input) {
         note:setup?'Chuẩn bị':/chính thức/iu.test(context)?'Chính thức':'', evidence:plain(line+(!getDate(line) && date?' '+next:'')), skip:setup})
     }
   }
-  return found.length ? found : [{title,place,date:'',time:'',note:'Cần bổ sung',evidence:lines.slice(0,10).join(' ')}]
+  const reference=letterReference(input)
+  if(!found.length)found.push({title,place,date:'',time:'',note:'Cần bổ sung',evidence:lines.slice(0,10).join(' ')})
+  return found.map(e=>{
+    const parts=splitReference(e.title)
+    return {...e,...parts,reference:parts.reference||reference}
+  })
 }
 
 // Simpler timetables often have a separate clock column or a date and
@@ -99,6 +123,7 @@ export function simpleTable(lines) {
     return {
       title:find(/^(?:nội dung|tên cuộc họp|hoạt động|chương trình|công việc|tiêu đề)/iu),
       date:find(/ngày|thời gian/iu), time:find(/^(?:giờ|thời gian)/iu),
+      reference:find(/^số (?:công văn|văn bản|ký hiệu)/iu),
       session:find(/^buổi$/iu),place:find(/địa điểm|phòng họp/iu), chair:find(/chủ trì/iu), guests:find(/thành phần/iu)
     }
   }
@@ -120,7 +145,7 @@ export function simpleTable(lines) {
     const match=[...when.matchAll(clockPattern)][0]
     const title=plain(row[c.title]||'')
     if(!title || !match)continue
-    result.push({title,date,time:clock(match,session),place:row[c.place],chair:row[c.chair],guests:row[c.guests],evidence:row.filter(Boolean).join(' · ')})
+    result.push({...splitReference(title),...(row[c.reference]?{reference:plain(row[c.reference])}:{}),date,time:clock(match,session),place:row[c.place],chair:row[c.chair],guests:row[c.guests],evidence:row.filter(Boolean).join(' · ')})
   }
   return result
 }
