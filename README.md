@@ -15,7 +15,7 @@ Mọi người mở trang chính đều xem được lịch chung. Trang tự ki
 
 Giữ kín mã quản trị. Trình duyệt sử dụng mã phiên riêng cho các lần lưu.
 
-Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần ra Word ở bản cũ rồi bấm **Nhập tệp** trên web để nhập lại. Cách này chuyển các cuộc họp và phân công đã ghi trong lịch. Danh mục tùy chỉnh cần được tạo riêng trên web.
+Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần ra Word ở bản cũ rồi bấm **Nhập tệp** trên web để nhập lại. Cách này chuyển các cuộc họp và phân công đã ghi trong lịch. Danh mục của tệp ngoại tuyến vẫn nằm trên máy đã dùng để mở tệp đó.
 
 ## Dùng ngoại tuyến và lập lịch
 
@@ -33,7 +33,9 @@ Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần
 - Bấm **Danh mục** trên đầu trang. Chọn một trong sáu danh mục, nhập tên rồi bấm **Thêm**. Bấm biểu tượng bút để sửa và **Lưu**, hoặc thùng rác để xóa. Ô tìm kiếm hỗ trợ gõ không dấu.
 - Khi thêm, sửa hoặc duyệt lịch nhập từ tệp, bấm mũi tên trong ô **Địa điểm**. Mở **Phân công và thành phần tham dự** để chọn các trường còn lại. Trong mỗi danh sách có nút **Quản lý danh sách**. Nếu tên chưa có, gõ vào ô tìm kiếm rồi bấm **Thêm** để lưu và chọn ngay.
 - Địa điểm và chủ trì chọn một mục. Thành phần tham dự, cơ quan chuẩn bị, LĐVP và CVVP cho phép chọn nhiều mục. Bấm lại để bỏ chọn, bấm **Xong** để đóng danh sách. Cũng có thể nhập trực tiếp nội dung dùng riêng cho cuộc họp.
-- Các danh mục lưu trong trình duyệt trên máy. Lần đầu mở phiên bản này, một số lựa chọn ngắn được lấy từ lịch hiện có. Đổi tên hoặc xóa mục không thay đổi nội dung cuộc họp đã lưu. Tệp Word chứa các giá trị đã dùng cho từng cuộc họp, không chứa toàn bộ danh mục.
+- Trên web, 6 danh mục dùng chung cho các máy đăng nhập quản trị. Thêm, sửa, xóa hoặc thêm nhanh trong ô chọn đều lưu ngay. Mỗi máy đang mở trang soạn kiểm tra thay đổi sau mỗi 10 giây và khi mở danh sách. Nếu mất mạng, kiểm tra thông báo rồi thử lưu lại.
+- Khi mở **Soạn lịch** lần đầu sau khi nâng cấp trên mỗi trình duyệt đã dùng, các mục cũ được gộp tự động. Tên trùng được bỏ qua. Tên đã xóa hoặc thay đổi trên máy khác không tự xuất hiện lại. Nếu hai máy cùng sửa một mục, ứng dụng yêu cầu kiểm tra lại danh sách.
+- Chỉ quản trị viên truy cập được toàn bộ danh mục. Người xem chỉ thấy các giá trị đã ghi vào lịch. Đổi tên hoặc xóa mục không thay đổi nội dung cuộc họp đã lưu. Tệp Word chỉ chứa giá trị đã dùng cho từng cuộc họp.
 
 ### Nhập giấy mời và công văn scan
 
@@ -42,11 +44,11 @@ Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần
 - Mở **Văn bản OCR** để xem phần chữ máy đọc được theo từng trang. Kiểm tra tiêu đề, ngày, giờ và tên riêng với bản gốc. Với mục báo OCR chưa rõ, hãy đánh dấu và sửa thông tin trước khi thêm.
 - Dùng bản quét đúng chiều, rõ chữ, tốt nhất khoảng 200–300 dpi. Bản mờ, chữ viết tay, dấu mộc che nội dung và bảng nhiều cột có thể bị nhận sai. Với lịch dạng bảng, ưu tiên bản Word.
 
-Bản HTML ngoại tuyến và các danh mục riêng chỉ lưu trong trình duyệt đang dùng. OCR chạy ngay trên máy. Chỉ các mục đã duyệt được lưu vào lịch, không lưu toàn bộ bản quét hay văn bản OCR vào dữ liệu lịch. Dùng một cửa sổ để chỉnh sửa. Xuất Word từng tuần để sao lưu trước khi đổi máy, đổi vị trí tệp, chuyển trình duyệt hoặc xóa dữ liệu duyệt web. Để phục hồi, nhập lại bảng Word đã xuất. Các thay đổi không ghi vào tệp HTML hay tài liệu nguồn.
+Bản HTML ngoại tuyến chỉ lưu lịch và danh mục trong trình duyệt đang dùng. OCR chạy ngay trên máy. Chỉ các mục đã duyệt được lưu vào lịch, không lưu toàn bộ bản quét hay văn bản OCR vào dữ liệu lịch. Dùng một cửa sổ để chỉnh sửa. Xuất Word từng tuần để sao lưu trước khi đổi máy, đổi vị trí tệp, chuyển trình duyệt hoặc xóa dữ liệu duyệt web. Để phục hồi, nhập lại bảng Word đã xuất. Các thay đổi không ghi vào tệp HTML hay tài liệu nguồn.
 
 ## Dịch vụ đồng bộ
 
-GitHub Pages phục vụ giao diện. Cloudflare Worker trong `share-worker.mjs` đọc và ghi lịch vào D1. Dịch vụ chỉ nhận các trường lịch cho phép và lưu phiên quản trị dưới dạng mã băm kèm hạn dùng. Mỗi lần cập nhật cần đúng phiên bản hiện có. Mỗi tuần giới hạn 500 mục và 512.000 byte JSON.
+GitHub Pages phục vụ giao diện. Cloudflare Worker trong `share-worker.mjs` đọc và ghi lịch vào D1. Dịch vụ chỉ nhận các trường lịch và danh mục cho phép, lưu phiên quản trị dưới dạng mã băm kèm hạn dùng. Danh mục và lịch nằm ở hai bảng riêng. Dịch vụ ghi nhận tên đã chỉnh sửa để tránh nhập lại giá trị cũ khi gộp dữ liệu từ trình duyệt khác. Mỗi lần cập nhật cần đúng phiên bản hiện có. Mỗi tuần giới hạn 500 mục và 512.000 byte JSON.
 
 Để tự triển khai, cài Wrangler 4 trong dự án hoặc đặt biến môi trường `WRANGLER_JS` trỏ tới `wrangler/bin/wrangler.js`, sau đó đăng nhập Wrangler và chạy `node deploy-share.mjs`. Giữ kín và sao lưu thư mục `deployment/` chứa mã quản trị và cấu hình triển khai. Dùng đúng tài khoản Cloudflare khi cập nhật. Khi đổi tên miền, sửa địa chỉ API trong `app.js`, `connect-src` trong `index.html` và nguồn được phép trong `share-worker.mjs` trước khi dựng lại.
 

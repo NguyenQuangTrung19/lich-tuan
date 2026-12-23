@@ -1,3 +1,4 @@
+import {catalogKeys,defaults} from './catalog-data.js'
 import {monday,order,weekNumber} from './schedule.js'
 
 const $=s=>document.querySelector(s)
@@ -16,7 +17,7 @@ function remember(token,persist){
     return true
   }catch{return false}
 }
-export function setupAdmin({data,drafts,request,icon,dialog,modal,render,review,publicURL,week}){
+export function setupAdmin({data,drafts,catalogs,save,request,icon,dialog,modal,render,review,publicURL,week}){
   let token=stored(),ready=false,versions=new Map(),saving=false,refreshing=false,revision=0
   const home=()=>location.replace(publicURL(week()))
   function status(text,error=false){
@@ -47,6 +48,71 @@ export function setupAdmin({data,drafts,request,icon,dialog,modal,render,review,
     $('#legacy').textContent='Lịch cũ ('+old.length+')'
     $('#legacy').onclick=()=>review(old.map(e=>({file:'Bản nháp trên máy này',event:{...meeting(e),id:e.id}})),[],[],true)
   }
+  let catalogVersion='',catalogRevision=0,readingCatalog=false,writingCatalog=false
+  async function fetchCatalog(change){
+    const headers=auth(token)
+    if(change)headers['Content-Type']='application/json'
+    else if(catalogVersion)headers['If-Match']=catalogVersion
+    return request('catalogs',{method:change?'POST':'GET',headers,body:JSON.stringify(change)})
+  }
+  function acceptCatalog(result){
+    if(!result)return
+    catalogVersion=result.version
+    catalogs.replace(result.lists)
+  }
+  async function loadCatalog(){
+    const old=drafts.catalogs
+    const initial=defaults()
+    const lists={}
+    for(const key of catalogKeys){
+      if(Array.isArray(old?.[key])&&JSON.stringify(old[key])!==JSON.stringify(initial[key]))lists[key]=old[key]
+    }
+    const merge=Object.keys(lists).length?{op:'merge',lists}:undefined
+    try{
+      acceptCatalog(await fetchCatalog(merge))
+    }catch(e){
+      if(!merge||![400,413].includes(e.status))throw e
+      // Keep the original browser copy if a legacy entry exceeds server limits.
+      acceptCatalog(await fetchCatalog())
+      return false
+    }
+    // Clear only after acknowledgement. The shared catalog remains in memory
+    // during the admin session, never in the public viewer's storage.
+    if(old){
+      drafts.catalogs=undefined
+      save()
+    }
+  }
+  async function refreshCatalog(){
+    if(!ready||document.hidden||readingCatalog||writingCatalog)return
+    const before=catalogRevision
+    readingCatalog=true
+    try{
+      const result=await fetchCatalog()
+      if(ready&&before===catalogRevision)acceptCatalog(result)
+    }catch(e){
+      if(before!==catalogRevision||!ready)return
+      if(e.status===401&&!blocked())login('Phiên đã hết hạn. Vui lòng đăng nhập lại.')
+      else catalogs.feedback('Chưa tải được danh mục mới. Đang thử lại.',true)
+    }finally{readingCatalog=false}
+  }
+  async function updateCatalog(change){
+    if(!ready||writingCatalog)throw Error('Chưa thể lưu. Hãy thử lại.')
+    catalogRevision++
+    writingCatalog=true
+    try{
+      acceptCatalog(await fetchCatalog(change))
+      status('Đã đồng bộ danh mục')
+    }catch(e){
+      if(e.status===409){
+        try{acceptCatalog(await fetchCatalog())}catch{}
+        throw Error('Tên đã có hoặc mục vừa được sửa trên máy khác. Kiểm tra lại danh sách.')
+      }
+      if(e.status===401||e.status===403)throw Error('Phiên đã hết hạn. Tải lại trang và đăng nhập lại.')
+      if(e.status===400||e.status===413)throw Error('Không lưu được mục này. Kiểm tra tên hoặc dung lượng danh mục.')
+      throw Error('Chưa xác nhận lưu danh mục. Kiểm tra kết nối và thử lại.')
+    }finally{writingCatalog=false}
+  }
   function apply(weeks){
     versions=new Map(weeks.map(w=>[w.start,w.version]))
     data.events=weeks.flatMap(w=>w.events.map(e=>({...e,id:crypto.randomUUID()})))
@@ -76,6 +142,7 @@ export function setupAdmin({data,drafts,request,icon,dialog,modal,render,review,
   }
   async function enter(){
     const records=await request('editor',{headers:auth(token)})
+    const merged=await loadCatalog()
     apply(records)
     ready=true
     modal.oncancel=null
@@ -84,6 +151,7 @@ export function setupAdmin({data,drafts,request,icon,dialog,modal,render,review,
     $('#logout').hidden=false
     showLegacy()
     status('Đã kết nối lịch chung')
+    if(merged===false)alert('Chưa gộp được danh mục cũ vì tên hoặc danh sách vượt giới hạn. Bản cũ vẫn được giữ trên máy. Bạn đang dùng danh mục chung.')
   }
   function login(message=''){
     ready=false
@@ -135,9 +203,13 @@ export function setupAdmin({data,drafts,request,icon,dialog,modal,render,review,
         else status('Phiên đăng nhập đã thay đổi',true)
       }
     })
-    document.addEventListener('visibilitychange',refresh)
+    const check=()=>{refresh();refreshCatalog()}
+    document.addEventListener('visibilitychange',check)
+    document.addEventListener('click',e=>{
+      if(e.target.closest('#catalogs,[data-pick],.manage-list'))refreshCatalog()
+    })
     modal.addEventListener('close',()=>{if(ready&&$('#saved').classList.contains('error'))refresh()})
-    setInterval(refresh,10000)
+    setInterval(check,10000)
     if(!token)return login()
     try{await enter()}
     catch(e){
@@ -184,5 +256,5 @@ export function setupAdmin({data,drafts,request,icon,dialog,modal,render,review,
       modal.oncancel=null
     }
   }
-  return {start,sync,showLegacy,get ready(){return ready}}
+  return {start,sync,updateCatalog,showLegacy,get ready(){return ready}}
 }

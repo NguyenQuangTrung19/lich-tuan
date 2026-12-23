@@ -22,8 +22,9 @@ if(!viewing){
   try{data=JSON.parse(localStorage.getItem(key))}catch{failed=true}
 }
 data??={events:seed.map(e=>({...e,id:crypto.randomUUID()})),numbers:{},start:monday(seed[0]?.date||today())}
-const drafts=editing?{events:data.events,numbers:data.numbers,migrated:data.migrated||[]}:null
+const drafts=editing?{catalogs:data.catalogs,events:data.events,numbers:data.numbers,migrated:data.migrated||[]}:null
 if(editing){
+  data.catalogs={}
   data.events=[]
   data.numbers={}
   document.body.classList.add('locked')
@@ -308,7 +309,8 @@ list.onclick=e=>{
   if(b.dataset.action==='clear')changeWeek(start)
 }
 const modal=$('#modal')
-const choice=setupCatalogs({data,save,icon,escape,modal})
+const catalogs=setupCatalogs({data,save,icon,escape,modal,sync:editing?change=>admin.updateCatalog(change):null})
+const {choice}=catalogs
 const close=()=>modal.close()
 modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
 function dialog(title,content,submit,action,extra='',wide=false){
@@ -453,7 +455,7 @@ $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instruc
   <h3>3. Hoàn thiện lịch</h3><p>Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
   <p>Bấm mũi tên bên phải mỗi ô để chọn từ danh sách hoặc gõ trực tiếp. Mở Phân công và thành phần tham dự để chọn người, đơn vị. Với ô nhiều dòng, bấm lại để bỏ chọn. Vào Danh mục để thêm, sửa hoặc xóa lựa chọn cho các lần sau.</p>
   <h3>4. Xuất Word</h3><p>Chọn Xuất Word để tải bảng cả tuần. Để tạo PDF, mở kết quả bằng Word rồi chọn Lưu dưới dạng PDF.</p>
-  <div class="summary">${icon('LockKeyhole')}<p>${web?'Lịch đã lưu là lịch công khai. Hãy đăng xuất khi dùng xong trên máy chung. Danh mục riêng chỉ lưu trên máy.':'Dữ liệu lưu trên máy này. Hãy xuất Word trước khi chuyển máy.'}${seed.length?' Bản nội bộ chứa sẵn lịch mẫu, chỉ dùng trong cơ quan.':''}</p></div></div>`,'Đã hiểu')
+  <div class="summary">${icon('LockKeyhole')}<p>${web?'Lịch đã lưu là lịch công khai. Hãy đăng xuất khi dùng xong trên máy chung. Sáu danh mục được đồng bộ giữa các máy đã đăng nhập quản trị.':'Dữ liệu lưu trên máy này. Hãy xuất Word trước khi chuyển máy.'}${seed.length?' Bản nội bộ chứa sẵn lịch mẫu, chỉ dùng trong cơ quan.':''}</p></div></div>`,'Đã hiểu')
 
 
 function review(entries,errors,scans,legacy=false){
@@ -737,6 +739,6 @@ if(viewing){
 storageStatus()
 render()
 if(editing){
-  admin=setupAdmin({data,drafts,request,icon,dialog,modal,render,review,publicURL,week:()=>start})
+  admin=setupAdmin({data,drafts,catalogs,save,request,icon,dialog,modal,render,review,publicURL,week:()=>start})
   admin.start()
 }

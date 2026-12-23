@@ -1,3 +1,4 @@
+import {changeCatalog,defaults} from './catalog-data.js'
 // Only structured meeting fields may cross the upload boundary.
 const keys=['date','time','title','place','chair','guests','prepare','lead','staff']
 const dayMs=86400000
@@ -28,6 +29,35 @@ const headers={
 const reply=(status,body)=>body===undefined?new Response(null,{status,headers}):Response.json(body,{status,headers})
 const lifetime=30*dayMs
 const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')
+async function catalogs(request,db){
+  const read=request.method==='GET'
+  if(!read&&request.method!=='POST')return reply(405)
+  let change
+  if(!read){
+    if(request.headers.get('content-type')!=='application/json')return reply(415)
+    const size=Number(request.headers.get('content-length'))
+    if(!size||size>900000)return reply(413)
+    change=await request.json().catch(()=>null)
+  }
+  // Retry independent changes on the newest snapshot, never replace a list
+  // with a stale copy from an editor. Updates identify the original value.
+  for(let attempt=0;attempt<4;attempt++){
+    const row=await db.prepare('SELECT version,contents FROM shared_catalogs WHERE id=1').first()
+    const version=row?.version||'defaults'
+    if(read&&version===request.headers.get('if-match'))return reply(204)
+    const state=row?JSON.parse(row.contents):{lists:defaults(),touched:{}}
+    const status=read?204:changeCatalog(state,change)
+    if(status===204)return reply(200,{version,lists:state.lists})
+    if(status!==200)return reply(status)
+    const contents=JSON.stringify(state)
+    if(new TextEncoder().encode(contents).length>1800000)return reply(413)
+    const next=crypto.randomUUID()
+    const write=row?db.prepare('UPDATE shared_catalogs SET version=?,contents=? WHERE id=1 AND version=?').bind(next,contents,version)
+      :db.prepare('INSERT OR IGNORE INTO shared_catalogs(id,version,contents) VALUES(1,?,?)').bind(next,contents)
+    if((await write.run()).meta.changes)return reply(200,{version:next,lists:state.lists})
+  }
+  return reply(409)
+}
 async function admin(request,env,path){
   const db=env.DB
   const token=/^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization'))?.[1]
@@ -52,6 +82,7 @@ async function admin(request,env,path){
   if(session.expires<now+29*dayMs){
     await db.prepare('UPDATE admin_sessions SET expires=? WHERE token_hash=?').bind(now+lifetime,hash).run()
   }
+  if(path==='/catalogs')return catalogs(request,db)
   if(path==='/editor'&&request.method==='GET'){
     const rows=await db.prepare('SELECT start,version,schedule FROM publications').all()
     return reply(200,rows.results.map(({start,version,schedule})=>({start,version,...JSON.parse(schedule)})))
@@ -89,7 +120,7 @@ async function handle(request,env){
   const {method}=request
   const path=new URL(request.url).pathname
   if(method==='OPTIONS')return reply(204)
-  if(['/session','/editor','/sync'].includes(path))return admin(request,env,path)
+  if(['/session','/editor','/sync','/catalogs'].includes(path))return admin(request,env,path)
   const db=env.DB
   const version=request.headers.get('if-match')
   if(method==='GET'&&path==='/weeks'){

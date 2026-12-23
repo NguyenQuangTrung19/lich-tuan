@@ -1,19 +1,8 @@
 import {plain} from './schedule.js'
+import {categories,cleanItem,normalize,same} from './catalog-data.js'
 
-const categories={
-  place:{label:'Địa điểm',defaults:['Hội trường A','Hội trường B','Phòng họp']},
-  chair:{label:'Chủ trì',defaults:['Bí thư Đảng ủy xã','Phó Bí thư Thường trực Đảng ủy xã','Chủ tịch UBND xã']},
-  guests:{label:'Thành phần tham dự',multiple:true,defaults:['Thường trực Đảng ủy xã','Thường trực HĐND xã','Lãnh đạo UBND xã','Theo giấy mời']},
-  prepare:{label:'Cơ quan chuẩn bị',multiple:true,defaults:['Văn phòng Đảng ủy xã','Văn phòng HĐND và UBND xã','Ban Xây dựng Đảng']},
-  lead:{label:'Lãnh đạo VP (LĐVP)',multiple:true,defaults:['Chánh Văn phòng','Phó Chánh Văn phòng']},
-  staff:{label:'Chuyên viên VP (CVVP)',multiple:true,defaults:['Chuyên viên Văn phòng Đảng ủy xã']}
-}
-
-const normalize=s=>plain(s).normalize('NFC').toLowerCase()
 const searchKey=s=>normalize(s).normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d')
 const lines=s=>s.split(/\r?\n/).filter(x=>x.trim())
-const cleanItem=s=>plain(s).replace(/^[-•–]\s*/,'').replace(/[;.]$/,'').trim()
-const same=(a,b)=>normalize(cleanItem(a))===normalize(cleanItem(b))
 
 export function initializeCatalogs(data){
   data.catalogs??={}
@@ -39,7 +28,7 @@ export function toggleLine(text,value){
   return keep.join('\n')
 }
 
-export function setupCatalogs({data,save,icon,escape,modal}){
+export function setupCatalogs({data,save,icon,escape,modal,sync}){
   const lists=initializeCatalogs(data)
   const manager=document.querySelector('#catalogManager')
   const pop=document.createElement('div')
@@ -47,7 +36,52 @@ export function setupCatalogs({data,save,icon,escape,modal}){
   pop.popover='auto'
   pop.setAttribute('role','group')
   let current=null
-  let serial=0
+  let serial=0,refreshManager,refreshList,writing=false
+
+  // Retain list references in open pickers. A remote update must not replace
+  // the current form values, search text, or in-progress rename.
+  function replace(remote){
+    for(const key of Object.keys(categories))lists[key].splice(0,lists[key].length,...remote[key])
+    if(manager.open)refreshManager?.()
+    if(pop.matches(':popover-open'))refreshList?.()
+  }
+  function feedback(text,error=false){
+    const panel=manager.open?manager:pop
+    const line=panel.querySelector('.catalog-feedback')
+    if(!line)return
+    line.hidden=!text
+    line.classList.toggle('error',error)
+    line.textContent=text
+    if(panel===pop)position()
+  }
+  async function update(change){
+    if(writing)return false
+    if(!sync){
+      const {key,op,old,name}=change
+      const list=lists[key]
+      if(op==='add')list.push(name)
+      else list.splice(list.indexOf(old),1,...(op==='edit'?[name]:[]))
+      save()
+      return true
+    }
+    writing=true
+    const panel=manager.open?manager:modal
+    panel.inert=true
+    panel.oncancel=e=>e.preventDefault()
+    feedback('Đang lưu danh mục…')
+    try{
+      await sync(change)
+      feedback(manager.open?'Đã đồng bộ danh mục':'')
+      return true
+    }catch(e){
+      feedback(e.message,true)
+      return false
+    }finally{
+      panel.oncancel=null
+      panel.inert=false
+      writing=false
+    }
+  }
 
   function choice(e,key){
     const {label,multiple}=categories[key]
@@ -121,8 +155,8 @@ export function setupCatalogs({data,save,icon,escape,modal}){
     // A popover belongs to the active modal but stays outside the event form.
     modal.append(pop)
     pop.setAttribute('aria-label',label)
-    pop.innerHTML=`<div class="filter-choices">${icon('Search')}<input type="search" placeholder="Tìm trong danh sách" aria-label="Tìm ${label}"></div>
-      <div class="options"></div>
+    pop.innerHTML=`<div class="filter-choices">${icon('Search')}<input type="search" maxlength="512" placeholder="Tìm trong danh sách" aria-label="Tìm ${label}"></div>
+      <p class="catalog-feedback" role="status" hidden></p><div class="options"></div>
       <div class="pick-actions flex"><button type="button" class="quiet manage-list">${icon('ListChecks')}Quản lý danh sách</button>
         <span class="push"></span><button type="button" class="quiet done">Xong</button></div>`
     const search=pop.querySelector('input')
@@ -142,15 +176,14 @@ export function setupCatalogs({data,save,icon,escape,modal}){
       button.focus({preventScroll:true})
     }
     search.oninput=render
-    options.onclick=event=>{
+    options.onclick=async event=>{
       const b=event.target.closest('button')
       if(!b)return
       if(b.matches('.add-choice')){
         const name=plain(search.value)
-        list.push(name)
-        save()
+        if(!await update({op:'add',key,name}))return
         search.value=''
-        b.dataset.index=list.length-1
+        b.dataset.index=list.indexOf(name)
       }
       const item=list[b.dataset.index]
       input.value=multiple?toggleLine(input.value,item):item
@@ -179,6 +212,12 @@ export function setupCatalogs({data,save,icon,escape,modal}){
       dismiss()
       manage(key,button)
     }
+    refreshList=()=>{
+      const top=options.scrollTop
+      render()
+      options.scrollTop=top
+      position()
+    }
     render()
     pop.showPopover()
     position()
@@ -192,11 +231,12 @@ export function setupCatalogs({data,save,icon,escape,modal}){
       <div class="catalog-body">
         <label>Danh mục<select id="category">${Object.entries(categories).map(([k,c])=>`<option value="${k}">${c.label}</option>`).join('')}</select></label>
         <form id="itemForm">
-          <input id="itemName" aria-label="Tên lựa chọn" placeholder="Nhập tên mới" required autocomplete="off">
+          <input id="itemName" maxlength="512" aria-label="Tên lựa chọn" placeholder="Nhập tên mới" required autocomplete="off">
           <button type="submit" class="primary"></button>
           <button type="button" class="icon" id="cancelEdit" aria-label="Hủy sửa">${icon('X')}</button>
         </form>
         <div class="filter-choices">${icon('Search')}<input type="search" id="findItem" aria-label="Tìm lựa chọn" placeholder="Tìm trong danh mục"></div>
+        <p class="catalog-feedback" role="status" hidden></p>
         <div id="items"></div>
       </div>
       <div class="flex footer"><p>Thay đổi danh mục không ảnh hưởng đến lịch đã lưu.</p><span class="push"></span><button class="close-catalog">Xong</button></div>`
@@ -206,7 +246,7 @@ export function setupCatalogs({data,save,icon,escape,modal}){
     const cancel=form.querySelector('#cancelEdit')
     const filter=manager.querySelector('#findItem')
     const rows=manager.querySelector('#items')
-    let editing=-1
+    let editing=-1,original=null
     select.value=key
     function refresh(){
       const term=searchKey(filter.value)
@@ -219,6 +259,7 @@ export function setupCatalogs({data,save,icon,escape,modal}){
     }
     function editor(index){
       editing=index
+      original=lists[key][index]??null
       name.value=lists[key][index]||''
       name.setCustomValidity('')
       form.querySelector('.primary').innerHTML=index<0?icon('Plus')+'Thêm':icon('Check')+'Lưu'
@@ -226,15 +267,25 @@ export function setupCatalogs({data,save,icon,escape,modal}){
       refresh()
       if(index>=0){name.focus();name.select()}
     }
+    refreshManager=()=>{
+      const top=rows.scrollTop
+      if(original!==null){
+        editing=lists[key].indexOf(original)
+        if(editing<0&&!writing)feedback('Mục này đã thay đổi trên máy khác. Bấm Hủy sửa và kiểm tra lại danh sách.',true)
+      }
+      refresh()
+      rows.scrollTop=top
+    }
     select.onchange=()=>{
+      feedback('')
       key=select.value
       filter.value=''
       editor(-1)
     }
-    cancel.onclick=()=>editor(-1)
+    cancel.onclick=()=>{feedback('');editor(-1)}
     filter.oninput=refresh
     name.oninput=()=>name.setCustomValidity('')
-    form.onsubmit=event=>{
+    form.onsubmit=async event=>{
       event.preventDefault()
       const item=plain(name.value)
       const list=lists[key]
@@ -243,22 +294,21 @@ export function setupCatalogs({data,save,icon,escape,modal}){
         name.reportValidity()
         return
       }
-      const index=editing<0?list.length:editing
-      list[index]=item
-      save()
+      if(original!==null&&editing<0)return feedback('Mục này đã thay đổi. Bấm Hủy sửa và kiểm tra lại danh sách.',true)
+      if(!await update(original===null?{op:'add',key,name:item}:{op:'edit',key,old:original,name:item}))return
+      const index=list.indexOf(item)
       filter.value=''
       editor(-1)
       rows.children[index].scrollIntoView({block:'nearest'})
       name.focus()
     }
-    rows.onclick=event=>{
+    rows.onclick=async event=>{
       const button=event.target.closest('button')
       if(!button)return
       if(button.hasAttribute('data-edit'))return editor(Number(button.dataset.edit))
       const index=Number(button.dataset.remove)
       if(!confirm(`Xóa “${lists[key][index]}” khỏi danh mục? Lịch đã lưu vẫn giữ nguyên.`))return
-      lists[key].splice(index,1)
-      save()
+      if(!await update({op:'remove',key,old:lists[key][index]}))return
       editor(-1)
     }
     manager.querySelectorAll('.close-catalog').forEach(b=>b.onclick=()=>manager.close())
@@ -270,5 +320,5 @@ export function setupCatalogs({data,save,icon,escape,modal}){
   }
 
   document.querySelector('#catalogs').onclick=()=>manage('place')
-  return choice
+  return {choice,replace,feedback}
 }
