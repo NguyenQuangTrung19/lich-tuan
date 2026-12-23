@@ -58,6 +58,26 @@ try{
   assert.doesNotMatch(sql.prepare('SELECT schedule FROM publications').get().schedule,/secret|ocr text|file|evidence/)
   await reader.waitForSelector('.entry',{timeout:14500})
   assert.match(await reader.innerText('.entry'),/Họp đầu tuần/)
+  // Mixed batches update existing meetings once, even on retry.
+  const doc=await browser.newPage({offline:true})
+  await doc.setContent('<meta charset="utf-8"><p>Số: 25-CV/ĐU</p><h2>Giấy mời họp đầu tuần</h2><p>Thời gian: 7 giờ 30 phút, ngày 04/01/2027</p>')
+  const pdf={name:'signed.pdf',mimeType:'application/pdf',buffer:await doc.pdf()}
+  await doc.close()
+  await editor.setInputFiles('#files',[pdf,pdf])
+  await editor.waitForSelector('article:visible .ref-update')
+  assert.equal(await editor.locator('article input:checked').count(),1)
+  assert.equal(await editor.inputValue('article:visible [name=reference]'),'25-CV/ĐU')
+  offline=true
+  await editor.click(primary)
+  await editor.waitForSelector('#syncError:text("Kiểm tra mạng")')
+  assert.doesNotMatch(sql.prepare('SELECT schedule FROM publications').get().schedule,/25-CV/)
+  offline=false
+  await editor.click(primary)
+  await editor.waitForSelector('#modal',{state:'hidden'})
+  await reader.click('#refresh')
+  await reader.waitForSelector('.entry:has-text("Theo 25-CV/ĐU")')
+  assert.equal(await reader.locator('.entry').count(),1)
+  assert.doesNotMatch(sql.prepare('SELECT schedule FROM publications').get().schedule,/signed\.pdf|evidence/)
   await editor.click('#create')
   await editor.fill('[name=title]','Thảo luận')
   await editor.fill('[name=reference]','123/GM-UBND')

@@ -44,7 +44,7 @@
       <button id="published" hidden><i data-icon="CalendarDays"></i>Tuần có lịch</button>
       <button id="refresh" hidden title="Làm mới"><span>Làm mới</span><i data-icon="RefreshCw"></i></button>
       <div class="import flex">
-        <button id="drop" title="Nhập Word, PDF hoặc PDF scan"><i data-icon="FileUp"></i>Nhập tệp</button>
+        <button id="drop" title="Chọn một hoặc nhiều tệp Word, PDF hoặc PDF scan"><i data-icon="FileUp"></i><span>Nhập <span class="multi-label">nhiều </span>tệp</span></button>
         <button id="ocrOptions" popovertarget="ocrMenu" title="Tùy chọn OCR" aria-label="Tùy chọn OCR"><i data-icon="ChevronDown"></i></button>
       </div>
       <input type="file" accept=".docx,.pdf" id="files" multiple hidden>
@@ -76,7 +76,7 @@
 </div>
 <div id="ocrMenu" popover>
   <h3>Nhập Word và PDF</h3>
-  <p>Tối đa 30 MB mỗi tệp. Trang scan được nhận dạng chữ tự động.</p>
+  <p>Chọn nhiều tệp bằng Ctrl hoặc Shift, hoặc kéo thả cả nhóm vào trang. Tối đa 30 MB mỗi tệp. Trang scan được nhận dạng chữ tự động.</p>
   <label class="scan-option"><input type="checkbox" id="forceOCR">Luôn dùng OCR cho PDF</label>
 </div>
 <div id="preview" role="tooltip" hidden></div>
@@ -126,7 +126,7 @@
   </div>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<div id="drag" hidden>Thả tệp Word hoặc PDF để nhập lịch</div>
+<div id="drag" hidden>Thả một hoặc nhiều tệp Word, PDF để nhập lịch</div>
 <!--LEGAL-->
 <script type="text/plain" id="ocr-code">/*OCR*/</script>
 <script>/*BUNDLE*/</script></body></html>

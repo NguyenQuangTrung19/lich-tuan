@@ -563,3 +563,7 @@ body.locked main,body.locked header{visibility:hidden}
   .footer:has(#pdfExport){gap:5px}
 }
 @media(max-width:360px){.day.current small{display:none}}
+.review-line.with-ref small{background:#d7f4ea;color:#075e50}
+.ref-update{background:#ecfaf5;border-left:3px solid var(--blue);border-radius:6px;margin-top:14px;padding:13px 15px;font-size:14px;line-height:1.55}
+.ref-update p{margin-top:5px;color:#336059;font-size:13px}
+@media(max-width:1150px){.multi-label{display:none}}

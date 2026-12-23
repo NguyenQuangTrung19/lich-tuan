@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import worker,{validWeek} from './share-worker.mjs'
+import {planImports,mergeImports} from './imports.js'
 import {normalizeTime} from './time-field.js'
 import {normalizeScan,stampedNumber} from './documents.js'
 import {initializeCatalogs,toggleLine} from './catalogs.js'
@@ -180,4 +181,34 @@ test('Ghép bản thiếu số với đúng bản có số trong cùng lượt n
   pairLetterCopies([draft,other,copy('15')])
   assert.equal(draft.event.reference,'15-CV/ĐU')
   assert.equal(draft.event.referenceSource,'ban.pdf')
+})
+
+test('Nhập lại cập nhật duy nhất số văn bản và giữ các trường đã soạn',()=>{
+  const e={date:'2027-03-15',time:'08:00',title:'Hội nghị trực tuyến đánh giá công tác năm 2026',reference:'02-CV/ĐU'}
+  const old={...e,id:'old',reference:'',title:'Tham dự Hội nghị đánh giá công tác năm 2026; phương hướng năm 2027',
+    place:'Hội trường A',status:'postponed',chair:'A',guests:'B',prepare:'C',lead:'D',staff:'E'}
+  const other={...old,id:'other',title:'Hội nghị đánh giá công tác năm 2025'}
+  const incoming={...e,title:'Họp triển khai văn bản'}
+  const current=[old,other]
+  const plan=planImports(current,[e,e,incoming,incoming].map(event=>({event})))
+  assert.deepEqual(plan.map(a=>a.kind),['update','repeat','add','repeat'])
+  const result=mergeImports(current,plan)
+  assert.deepEqual(result.events,[{...old,reference:e.reference},other,incoming])
+  assert.deepEqual([result.updated,result.added],[1,1])
+  assert.equal(old.reference,'')
+  const again=planImports(result.events,[{event:e},{event:incoming}])
+  assert.deepEqual(mergeImports(result.events,again).dates,[])
+})
+
+test('Không tự ghi đè số cũ, không chọn tùy ý giữa các kết quả trùng hoặc mâu thuẫn',()=>{
+  const old={date:'2027-01-04',time:'08:00',title:'Họp giao ban'}
+  const e={...old,reference:'03-CV/ĐU'}
+  const x={...e,reference:'04-CV/ĐU'}
+  const planned=(events,items)=>planImports(events,items.map(event=>({event}))).map(a=>a.kind)
+  assert.deepEqual(planned([old,old],[e]),['ambiguous'])
+  assert.deepEqual(planned([x],[e]),['conflict'])
+  assert.deepEqual(planned([old],[x,e]),['different','different'])
+  assert.deepEqual(planned([old],[{...e,time:'09:00'},{...e,date:'2027-01-05'}]),['add','add'])
+  assert.deepEqual(planned([],[old,e]),['repeat','add'])
+  assert.deepEqual(planned([{...old,title:'Họp giao ban (Theo 03-CV/ĐU)'}],[e]),['existing'])
 })
