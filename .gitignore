@@ -6,3 +6,5 @@ dist/
 !/mau.docx
 *NoiBo*.html
 week.json
+deployment/
+.wrangler/

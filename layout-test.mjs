@@ -54,7 +54,7 @@ try{
   assert.equal(await page.locator('.entry').count(),5)
   await page.click('#gridView')
   await page.click('[data-new="2027-03-20"][data-hour="14:00"]')
-  assert.equal(await page.inputValue('[name=date]'),'2027-03-20')
+  assert.equal(await page.inputValue('[name=date]'),'20/03/2027')
   assert.equal(await page.inputValue('[name=time]'),'14:00')
   await page.fill('[name=time]','19:30')
   await page.fill('[name=title]','Họp tối')

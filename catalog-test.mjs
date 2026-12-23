@@ -37,7 +37,7 @@ try{
   await page.reload()
   await click('#create')
   await fill('title','Họp phân công')
-  await fill('date','2027-03-22')
+  await fill('date','22/03/2027')
   await fill('time','09:00')
   await open('place')
   await snapshot('pick')

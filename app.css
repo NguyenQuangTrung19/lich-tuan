@@ -434,3 +434,52 @@ dialog.wide{width:min(96%,1100px)}
 @media(max-height:585px){
   .wide .modalHead,.wide .footer{padding-block:5px}
 }
+
+.date-box{display:block;position:relative}
+.date-box input.vn-date{padding-right:32px;font-variant-numeric:tabular-nums}
+.date-box .icon{position:absolute;right:3px;top:50%;transform:translateY(-50%);padding:0 5px;color:var(--blue);border:0;background:transparent}
+.date-box input[type=date]{position:absolute;inset:0;opacity:0;pointer-events:none;height:100%;margin:0}
+@media(max-width:980px){.date-label span{font-size:11px}}
+@media(max-width:1150px){#chooseDate{display:grid;grid-template-columns:auto auto;text-align:left;gap:0 6px}#chooseDate svg{grid-area:1 / 2;margin:0}#range{grid-column:1/-1;font-size:12px}}
+@media(max-width:385px){#range{font-size:10.5px}.navigation{gap:5px}#today{padding:0 5px}.arrows button{width:26px;padding:0 3px}}
+@media(max-width:970px){.wide .vn-date,.editor .vn-date{font-size:12px;padding-left:5px}}
+
+#mode,#publish{margin-left:10px;min-height:34px;font-size:13px;padding-inline:11px;gap:6px}
+#publish,.public #mode{color:#006452;background:var(--tint);border-color:#b0e0d5}
+.public :is(#catalogs,#create,#more,.import,.edit,[data-new]){display:none}
+.public .slot .entry{width:calc(100% - 9px)}
+.public .empty .flex{margin-top:16px}
+#published svg,#mode svg,#publish svg{width:16px}
+#publishedList{display:grid;gap:8px}
+#publishedList button{justify-content:space-between}
+#publishedList span,.meeting p{font-weight:450;color:var(--sub)}
+.meeting p{white-space:pre-wrap;margin-bottom:12px}
+.meeting h3{font-size:14px}
+.meeting h2{font:620 16px/1.45 var(--display);margin-top:12px;overflow-wrap:anywhere}
+#pubMessage{color:#a12e22;margin:12px 0;white-space:pre-wrap}
+#pubForm p{margin-bottom:12px;line-height:1.6}
+#loadPublished{margin-bottom:13px;font-size:13px}
+#adminCode{font-family:monospace}
+@media(max-width:1150px){
+  .online .unit,#refresh span{display:none}
+}
+@media(max-width:980px){
+  .online #catalogs span,.online #help span{display:none}
+  .online #searchBox:not(.expanded){max-width:185px}
+  #published svg{display:none}
+}
+@media(max-width:760px){
+  #mode,#publish{font-size:12px;margin-left:5px;padding:0 7px}
+  #mode svg,#publish svg{display:none}
+  .online #catalogs,.online #help{margin-left:3px;padding:0 3px}
+  .online .logo{gap:5px;font-size:16px}
+  .online .logo svg{width:27px}
+  #refresh{padding-inline:9px}
+  #published{flex:1}
+  .public #export{flex:0 0 auto;padding-inline:10px}
+}
+@media(max-width:390px){
+  .online:not(.public) .logo svg{display:none}
+  .online:not(.public) .logo{font-size:14px}
+  #mode,#publish{font-size:11px;padding-inline:5px}
+}

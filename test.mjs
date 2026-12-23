@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import worker,{validWeek} from './share-worker.mjs'
 import {normalizeScan} from './documents.js'
 import {initializeCatalogs,toggleLine} from './catalogs.js'
 
@@ -86,4 +87,24 @@ test('Không bỏ cuộc họp khác chỉ vì cùng giờ',()=>{
   assert.equal(similar(e,{...e,title:'Hội nghị tổng kết hoạt động năm 2026'}),true)
   assert.equal(similar(e,{...e,title:'Hội nghị phổ biến thông tin mới'}),false)
   assert.equal(similar(e,{...e,date:'2026-12-25'}),false)
+})
+
+test('Chỉ nhận dữ liệu lịch trong đúng tuần, loại tệp và nội dung OCR',()=>{
+  const day='2027-03-15'
+  const meeting={date:day,time:'14:30',title:'Họp giao ban',chair:'A'}
+  const accepts=entry=>validWeek(day,{number:11,events:[entry]})
+  assert.equal(accepts(meeting),true)
+  for(const item of [{file:'invitation.pdf'},{evidence:'OCR'},{date:'2027-03-22'},{date:'2027-02-31'},{time:'24:30'},{title:' '}])
+    assert.equal(accepts({...meeting,...item}),false)
+  assert.equal(validWeek(day,{number:11,events:[meeting],transcript:[]}),false)
+})
+
+test('Khách có thể xem, không được phép đăng hoặc gỡ lịch',async()=>{
+  for(const method of ['PUT','DELETE']){
+    const req=new Request('https://example.org/2027-03-15',{method})
+    assert.equal((await worker.fetch(req,{})).status,403)
+  }
+  const response=await worker.fetch(new Request('https://example.org/weeks'),{DB:{prepare:()=>({all:()=>({results:[]})})}})
+  assert.equal(response.status,200)
+  assert.deepEqual(await response.json(),[])
 })

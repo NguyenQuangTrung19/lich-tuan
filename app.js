@@ -1,29 +1,35 @@
 import {createElement, CircleCheck, CircleQuestionMark, Plus, Download, ChevronLeft, ChevronRight, Upload, Search, Ellipsis, X, MapPin, Pencil, Trash2, CalendarDays, TriangleAlert, FileText, Check, Sun, Sunset, Moon, CalendarPlus, LockKeyhole} from 'lucide'
-import {add,display,iso,local,monday,order,period,plain,similar,weekdays,weekNumber} from './schedule.js'
+import {add,display,getDate,iso,local,monday,order,period,plain,similar,weekdays,weekNumber} from './schedule.js'
 import {extract,exportWeek} from './documents.js'
 import {setupCatalogs} from './catalogs.js'
-import {ChevronDown,ListChecks,Table2,Rows3,FileUp} from 'lucide'
+import {Globe,RefreshCw,ChevronDown,ListChecks,Table2,Rows3,FileUp} from 'lucide'
 
 const $=s=>document.querySelector(s)
-const icons={Table2,Rows3,FileUp,ChevronDown,ListChecks,CircleCheck,CircleQuestionMark,Plus,Download,ChevronLeft,ChevronRight,Upload,Search,Ellipsis,X,MapPin,Pencil,Trash2,CalendarDays,TriangleAlert,FileText,Check,Sun,Sunset,Moon,CalendarPlus,LockKeyhole}
+const icons={Globe,RefreshCw,Table2,Rows3,FileUp,ChevronDown,ListChecks,CircleCheck,CircleQuestionMark,Plus,Download,ChevronLeft,ChevronRight,Upload,Search,Ellipsis,X,MapPin,Pencil,Trash2,CalendarDays,TriangleAlert,FileText,Check,Sun,Sunset,Moon,CalendarPlus,LockKeyhole}
 const icon=name=>createElement(icons[name],{width:18,height:18,'stroke-width':1.8,'aria-hidden':true}).outerHTML
 for(const i of document.querySelectorAll('[data-icon]')) i.outerHTML=icon(i.dataset.icon)
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const today=()=>iso(new Date())
 const seed=SEED
+const web=location.protocol==='https:'
+const viewing=web&&location.hash!=='#soan'
 const key='lich-tuan-hoa-hoi-v1'+(seed.length?'-local':'')
 let data,failed=false
-try{data=JSON.parse(localStorage.getItem(key))}catch{failed=true}
+if(!viewing){
+  try{data=JSON.parse(localStorage.getItem(key))}catch{failed=true}
+}
 data??={events:seed.map(e=>({...e,id:crypto.randomUUID()})),numbers:{},start:monday(seed[0]?.date||today())}
 let start=data.start, month=start.slice(0,7)+'-01', focusDate='', busy=false, timer
 const weekEvents=()=>data.events.filter(e=>e.date>=start && e.date<=add(start,6)).sort(order)
 const number=()=>data.numbers[start]||weekNumber(start)
 const range=()=>display(start)+' – '+display(add(start,6))
 function storageStatus(){
+  if(viewing)return
   $('#saved').classList.toggle('error',failed)
-  $('#saved').innerHTML=failed?icon('TriangleAlert')+'Chưa lưu được trên máy':icon('CircleCheck')+'Đã lưu trên máy'
+  $('#saved').innerHTML=failed?icon('TriangleAlert')+'Chưa lưu được trên máy':icon('CircleCheck')+(web?'Bản nháp trên máy':'Đã lưu trên máy')
 }
 function save(){
+  if(viewing)return
   data.start=start
   try{localStorage.setItem(key,JSON.stringify(data));failed=false}catch{failed=true}
   storageStatus()
@@ -43,11 +49,19 @@ function changeWeek(date,focus=false){
   $('#list').scrollTop=0
   save()
   render()
+  if(viewing){
+    initial=false
+    history.replaceState(null,'',publicURL(start))
+    $('#export').disabled=true
+    $('#saved').textContent='Đang kiểm tra…'
+    refreshPublic()
+  }
 }
 function renderCalendar(){
   const m=local(month)
   $('#month').textContent=`Tháng ${m.getMonth()+1}, ${m.getFullYear()}`
   const days=new Set(data.events.map(e=>e.date))
+  if(viewing)for(const w of publishedWeeks)days.add(w.start)
   let html=['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')
   const first=monday(month)
   for(let n=0;n<42;n++){
@@ -64,7 +78,7 @@ const shortDay=['T2','T3','T4','T5','T6','T7','CN']
 const sessions=['Sáng','Chiều','Tối']
 const marks=['Sun','Sunset','Moon']
 const weekDays=()=>weekdays.map((_,i)=>add(start,i))
-const dayLabel=d=>display(d).slice(0,5)
+const dayLabel=display
 const list=$('#list')
 let detail=data.detail??false
 function renderNav(events,full){
@@ -134,9 +148,16 @@ function renderList(){
   $('#total').textContent=`${events.length} lịch`
   const table=!full&&!narrow.matches
   list.className=table?'board':full?'full':'compact'
-  $('#tip').textContent=events.length?(table?'Trỏ vào lịch để xem nhanh · Bấm để chỉnh sửa':'Bấm vào lịch để chỉnh sửa hoặc phân công'):'Tài liệu được xử lý ngay trên máy'
+  $('#tip').textContent=viewing?'Lịch công khai · Bấm vào cuộc họp để xem chi tiết':events.length?(table?'Trỏ vào lịch để xem nhanh · Bấm để chỉnh sửa':'Bấm vào lịch để chỉnh sửa hoặc phân công'):'Tài liệu được xử lý ngay trên máy'
   if(!events.length){
     const day=focusDate?weekdays[weekDays().indexOf(focusDate)]+' '+dayLabel(focusDate):'Tuần này'
+    if(viewing&&!term){
+      list.innerHTML=`<div class="empty">${$('#art').innerHTML}<h2>${publicMessage||day+' chưa có lịch công bố'}</h2>
+        <p>${publicMessage?'Lịch công khai · Đảng ủy xã Hòa Hội':publishedWeeks.length?'Lịch sẽ tự cập nhật khi có thay đổi.':'Chọn Soạn lịch để nhập tệp hoặc mở bản nháp trên máy này.'}</p>
+        <div class="flex">${focusDate?'<button data-action="clear">Cả tuần</button>':''}
+        ${publishedWeeks.length?'<button class="primary" data-action="published">Chọn tuần đã công bố</button>':''}</div></div>`
+      return
+    }
     list.innerHTML=`<div class="empty">
       ${term?icon('Search'):$('#art').innerHTML}
       <h2>${term?'Không tìm thấy lịch phù hợp':day+' chưa có lịch'}</h2>
@@ -150,9 +171,7 @@ function renderList(){
 }
 function render(){
   $('#week').textContent='Tuần '+number()
-  const end=add(start,6)
-  const first=start.slice(0,7)===end.slice(0,7)?start.slice(-2):start.slice(0,4)===end.slice(0,4)?dayLabel(start):display(start)
-  $('#range').textContent=first+' – '+display(end)
+  $('#range').textContent=range()
   renderCalendar()
   renderList()
 }
@@ -266,6 +285,9 @@ list.onclick=e=>{
   hidePreview()
   const b=e.target.closest('button')
   if(!b)return
+  if(b.dataset.action==='published')return pickPublished()
+  if(viewing&&b.dataset.id)return showMeeting(data.events.find(x=>x.id===b.dataset.id))
+  if(viewing&&b.dataset.new)return
   if(b.dataset.id)edit(data.events.find(x=>x.id===b.dataset.id))
   if(b.dataset.new)edit({date:b.dataset.new,time:b.dataset.hour})
   if(b.dataset.focus)changeDay(b.dataset.focus)
@@ -275,6 +297,7 @@ list.onclick=e=>{
 const modal=$('#modal')
 const choice=setupCatalogs({data,save,icon,escape,modal})
 const close=()=>modal.close()
+modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
 function dialog(title,content,submit,action,extra='',wide=false){
   modal.classList.toggle('wide',wide)
   modal.classList.toggle('editor',!wide&&content.includes('class="assign"'))
@@ -285,13 +308,41 @@ function dialog(title,content,submit,action,extra='',wide=false){
   modal.querySelectorAll('.cancel').forEach(b=>b.onclick=close)
   modal.querySelector('form').onsubmit=e=>{
     e.preventDefault()
-    if(action)action(new FormData(e.target))
+    const form=new FormData(e.target)
+    if(!wide)for(const input of modal.querySelectorAll('.vn-date'))form.set(input.name,getDate(input.value))
+    if(action)action(form)
     else close()
+  }
+  for(const input of modal.querySelectorAll('.vn-date')){
+    const picker=input.parentElement.querySelector('input[type=date]')
+    const check=()=>{
+      const date=getDate(input.value)
+      const ok=!input.value||date>='1900-01-01'&&date<='9999-12-31'&&display(date)===input.value
+      input.setCustomValidity(ok?'':'Nhập ngày hợp lệ theo dd/mm/yyyy, ví dụ 25/12/2026.')
+      picker.value=ok?date:''
+    }
+    input.oninput=()=>{
+      if(/^\d{8}$/.test(input.value))input.value=input.value.replace(/^(..)(..)(....)$/,'$1/$2/$3')
+      check()
+    }
+    picker.oninput=()=>{
+      input.value=display(picker.value)
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+    }
+    input.parentElement.querySelector('button').onclick=()=>picker.showPicker()
+    check()
   }
   if(!modal.open)modal.showModal()
   $('.body').scrollTop=0
 }
-const field=(key,label,value='',type='text',required=false)=>`<label>${label}<input name="${key}" type="${type}" value="${escape(value)}" ${required?'required':''} ${type==='date'?'min="1900-01-01" max="9999-12-31"':''}></label>`
+function field(key,label,value='',type='text',required=false){
+  if(type==='date')return `<label>${label}<span class="date-box">
+    <input class="vn-date" name="${key}" type="text" maxlength="10" placeholder="dd/mm/yyyy" autocomplete="off" value="${escape(display(value))}" ${required?'required':''}>
+    <input type="date" tabindex="-1" aria-hidden="true" min="1900-01-01" max="9999-12-31">
+    <button type="button" class="icon" aria-label="Chọn ngày" title="Chọn ngày">${icon('CalendarDays')}</button>
+    </span></label>`
+  return `<label>${label}<input name="${key}" type="${type}" value="${escape(value)}" ${required?'required':''}></label>`
+}
 const area=(key,label,value,required=false)=>`<label>${label}<textarea name="${key}" rows="${required?3:2}" ${required?'required':''}>${escape(value)}</textarea></label>`
 function basics(e){
   return area('title','Nội dung công tác',e.title,true)+`<div class="pair">${field('date','Ngày',e.date,'date',true)}${field('time','Giờ bắt đầu',e.time,'time',true)}</div>
@@ -369,13 +420,14 @@ $('#export').onclick=()=>{
       link.download=`Lich-cong-tac-tuan-${n}-${start}.docx`
       link.click()
       setTimeout(()=>URL.revokeObjectURL(link.href),60000)
-      data.numbers[start]=n
+      if(!viewing)data.numbers[start]=n
       save()
       render()
       close()
   })
 }
 $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instructions">
+  ${web?'<h3>Lịch công khai</h3><p>Mọi người đều xem được lịch đã công bố. Bấm Soạn lịch để mở bản nháp trên máy. Chọn Công bố và nhập mã quản trị để đăng, cập nhật hoặc gỡ lịch từng tuần. Tệp nguồn chỉ được đọc trên máy.</p>':''}
   <h3>1. Chọn tệp</h3><p>Thả công văn, giấy mời Word (.docx) hoặc PDF vào trang. Với PDF scan, ứng dụng tự nhận dạng chữ tiếng Việt ngay trên máy. Nếu PDF có lớp chữ bị lỗi, bấm mũi tên cạnh Nhập tệp, chọn “Luôn dùng OCR cho PDF” rồi nhập lại. Nên dùng bản quét rõ, đúng chiều. Với bảng lịch 9 cột, ưu tiên nhập Word.</p>
   <h3>2. Kiểm tra thông tin</h3><p>Đối chiếu tiêu đề, ngày và giờ với văn bản gốc. Phần mềm nhận dạng theo mẫu câu nên có thể bỏ sót hoặc đọc nhầm. Chọn từng mục trong danh sách để xem và sửa. Đánh dấu các mục muốn nhập. Mốc chuẩn bị và mục nghi trùng được bỏ chọn sẵn.</p>
   <h3>3. Hoàn thiện lịch</h3><p>Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
@@ -432,8 +484,8 @@ function review(entries,errors,scans){
           else validTitle(card)
           return
         }
-        const {note,skip,evidence,...event}=entries[i].event
-        for(const t of card.querySelectorAll('[name]'))event[t.name]=t.value.trim()
+        const event={}
+        for(const t of card.querySelectorAll('[name]'))event[t.name]=t.name==='date'?getDate(t.value):t.value.trim()
         pending.push({...event,id:crypto.randomUUID()})
       }
       const duplicates=pending.filter((e,i)=>[...data.events,...pending.slice(0,i)].some(x=>similar(x,e)))
@@ -472,7 +524,7 @@ function review(entries,errors,scans){
     }
     articles[i].oninput=()=>{
       const value=name=>articles[i].querySelector('[name='+name+']').value
-      line.querySelector('span').textContent=(value('date')?display(value('date')):'Thiếu ngày')+' · '+(value('time')||'Thiếu giờ')
+      line.querySelector('span').textContent=(value('date')?value('date'):'Thiếu ngày')+' · '+(value('time')||'Thiếu giờ')
       line.querySelector('strong').textContent=value('title')||'Thiếu nội dung'
     }
   })
@@ -499,7 +551,7 @@ function review(entries,errors,scans){
   update()
 }
 async function importFiles(files){
-  if(busy||modal.open||$('#catalogManager').open||!files.length)return
+  if(viewing||busy||modal.open||$('#catalogManager').open||!files.length)return
   busy=true
   $('#drop').disabled=true
   const entries=[], errors=[],scans=[]
@@ -535,6 +587,7 @@ async function importFiles(files){
     review(entries,errors,scans)
   }finally{
     reading.close()
+    $('#readingFile').textContent=''
     reading.oncancel=$('#stop').onclick=null
     busy=false
     $('#drop').disabled=false
@@ -548,7 +601,7 @@ $('#files').onchange=e=>{
 document.ondragover=e=>{
   if(e.dataTransfer.types.includes('Files')){
     e.preventDefault()
-    if(!busy && !modal.open && !$('#catalogManager').open)$('#drag').hidden=false
+    if(!viewing && !busy && !modal.open && !$('#catalogManager').open)$('#drag').hidden=false
   }
 }
 document.ondragleave=e=>{if(!e.relatedTarget)$('#drag').hidden=true}
@@ -556,6 +609,180 @@ document.ondrop=e=>{
   e.preventDefault()
   $('#drag').hidden=true
   importFiles([...e.dataTransfer.files])
+}
+// Public readers never load or write the private draft stored on this device.
+const api='https://lich-tuan-ad06580b6e.lichtuan.workers.dev'
+let publishedWeeks=[],publicMessage='',activeVersion='',readId=0
+let initial=true,adminCode=''
+const requested=new URLSearchParams(location.search).get('tuan')
+const fixedWeek=/^\d{4}-\d\d-\d\d$/.test(requested)&&getDate(display(requested))===requested&&monday(requested)===requested
+const publicURL=date=>location.origin+location.pathname+(date?'?tuan='+date:'')
+const asTime=ms=>new Date(ms).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})
+const asDate=ms=>new Date(ms).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'})
+async function request(path,options={}){
+  const response=await fetch(api+'/'+path,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),...options})
+  if(!response.ok){
+    const message={403:'Mã quản trị chưa đúng.',409:'Lịch đã thay đổi ở máy khác. Hãy mở lại cửa sổ Công bố và kiểm tra bản mới.',400:'Kiểm tra lại ngày, giờ và nội dung của lịch.',413:'Dung lượng lịch quá lớn.'}
+    throw Error(message[response.status]||'Không tải được lịch. Hãy thử lại.')
+  }
+  return response.status===204?null:response.json()
+}
+function showMeeting(e){
+  const fields=[['Địa điểm',e.place],['Chủ trì',e.chair],['Tham dự',e.guests],['Chuẩn bị',e.prepare],['LĐVP',e.lead],['CVVP',e.staff]]
+  dialog('Chi tiết lịch',`<div class="meeting"><b>${escape(e.time)} · ${display(e.date)}</b><h2>${escape(e.title)}</h2>${fields.filter(([,v])=>v).map(([label,value])=>`<h3>${label}</h3><p>${escape(value)}</p>`).join('')}</div>`,'Đóng')
+}
+function pickPublished(){
+  dialog('Tuần đã công bố',`<div id="publishedList">${publishedWeeks.slice().reverse().map(({start:d})=>`<button type="button" data-start="${d}">${display(d)} – ${display(add(d,6))} ${icon('ChevronRight')}</button>`).join('')||'<p>Chưa có tuần nào được công bố.</p>'}</div>`,'Đóng')
+  $('#publishedList').onclick=e=>{
+    const date=e.target.closest('[data-start]')?.dataset.start
+    if(date){close();changeWeek(date)}
+  }
+}
+async function refreshPublic(manual=false){
+  const id=++readId
+  const status=$('#saved')
+  if(manual)status.textContent='Đang kiểm tra…'
+  try{
+    const weeks=await request('weeks')
+    if(id!==readId)return
+    const listChanged=publishedWeeks.map(w=>w.start).join()!==weeks.map(w=>w.start).join()
+    publishedWeeks=weeks
+    if(initial&&!fixedWeek&&weeks.length&&!weeks.some(w=>w.start===start)){
+      start=(weeks.find(w=>w.start>=start)||weeks.at(-1)).start
+      month=start.slice(0,7)+'-01'
+    }
+    if(weeks.length)initial=false
+    const item=weeks.find(w=>w.start===start)
+    const version=item?.version||'empty-'+start
+    if(activeVersion!==version){
+      const remote=item?await request(start):null
+      if(id!==readId)return
+      if(modal.open&&($('.meeting')||$('[name=issue]')))close()
+      publicMessage=''
+      activeVersion=remote?.version||version
+      data.events=(remote?.events||[]).map(e=>({...e,id:crypto.randomUUID()}))
+      data.numbers=remote?{[start]:remote.number}:{}
+      render()
+    }else if(listChanged)render()
+    $('#export').disabled=!item
+    status.classList.remove('error')
+    status.textContent=item?'Cập nhật '+asTime(item.modified)+' · '+asDate(item.modified):'Chưa công bố'
+    if(manual)toast('Đã kiểm tra lịch mới nhất')
+  }catch{
+    if(id!==readId)return
+    if(!weekEvents().length){publicMessage='Chưa tải được lịch';activeVersion='';renderList()}
+    status.classList.add('error')
+    status.textContent='Mất kết nối · Đang thử lại'
+  }
+}
+function publishPayload(){
+  // Allowlist only the fields visible in the weekly document.
+  const fields=['date','time','title','place','chair','guests','prepare','lead','staff']
+  return {number:number(),events:weekEvents().map(e=>Object.fromEntries(fields.map(k=>[k,e[k]||''])))}
+}
+async function publishDialog(){
+  const date=start
+  const payload=publishPayload()
+  dialog('Công bố lịch tuần','<p id="pubMessage">Đang kiểm tra lịch đã công bố…</p>','Đóng')
+  const waiting=$('#pubMessage')
+  let existing
+  try{
+    existing=(await request('weeks')).find(w=>w.start===date)
+  }catch{
+    waiting.textContent='Chưa kết nối được. Hãy thử lại sau.'
+    return
+  }
+  if(!modal.open||!waiting.isConnected)return
+  const summary=existing?'Đã công bố lúc '+asTime(existing.modified)+' ngày '+asDate(existing.modified):'Chưa công bố'
+  const submit=existing?'Cập nhật':'Công bố'
+  dialog('Công bố lịch tuần',`<div id="pubForm">
+    <div class="summary">${icon('Globe')}<div><strong>${range()} · ${payload.events.length} lịch</strong><p>${summary}</p></div></div>
+    <p>Ai mở trang cũng xem được toàn bộ lịch tuần này, gồm địa điểm và phân công. Các tệp gốc và văn bản OCR chỉ được xử lý trên máy.</p>
+    ${existing?'<p>Cập nhật sẽ thay thế cả tuần đã công bố bằng bản nháp trên máy.</p><button type="button" id="loadPublished">Lấy bản đã công bố về soạn</button>':''}
+    ${!payload.events.length?'<p>Tuần này chưa có lịch trong bản nháp.</p>':''}
+    <label>Mã quản trị<input id="adminCode" type="password" autocomplete="off" placeholder="Nhập mã để công bố hoặc gỡ lịch"></label>
+    <p id="pubMessage" role="alert"></p></div>`,submit,()=>send(false),existing?'<button type="button" id="revoke" class="danger">Gỡ công bố</button>':'')
+  const box=$('#pubForm'),message=$('#pubMessage'),secret=$('#adminCode')
+  secret.value=adminCode
+  const lock=value=>{
+    for(const b of modal.querySelectorAll('button'))b.disabled=value
+    $('.footer .primary').disabled=value||!payload.events.length
+    modal.oncancel=value?event=>event.preventDefault():null
+  }
+  lock(false)
+  if(existing){
+    $('#revoke').onclick=()=>send(true)
+    $('#loadPublished').onclick=async()=>{
+      if(payload.events.length&&!confirm('Thay bản nháp của tuần này bằng bản đã công bố?'))return
+      lock(true)
+      try{
+        const remote=await request(date)
+        data.events=data.events.filter(e=>monday(e.date)!==date).concat(remote.events.map(e=>({...e,id:crypto.randomUUID()})))
+        data.numbers[date]=remote.number
+        changeWeek(date)
+        close()
+      }catch{message.textContent='Chưa tải được lịch.'}
+      finally{lock(false)}
+    }
+  }
+  async function send(remove){
+    const code=secret.value.trim()
+    if(!/^[a-f0-9]{64}$/.test(code)){message.textContent='Vui lòng nhập mã quản trị hợp lệ.';secret.focus();return}
+    if(remove&&!confirm('Gỡ lịch tuần này khỏi trang công khai? Bản nháp vẫn còn trên máy.'))return
+    if(!remove&&!payload.events.length)return
+    lock(true)
+    const headers={Authorization:'Bearer '+code}
+    if(existing)headers['If-Match']=existing.version
+    if(!remove)headers['Content-Type']='application/json'
+    try{
+      await request(date,{method:remove?'DELETE':'PUT',headers,body:remove?undefined:JSON.stringify(payload)})
+      adminCode=code
+      lock(false)
+      if(remove){close();toast('Đã gỡ lịch khỏi trang công khai');return}
+      dialog('Đã công bố lịch tuần',`<p>${range()} · ${payload.events.length} lịch. Những người đang xem sẽ nhận bản mới trong khoảng 30 giây.</p>
+        <label>Liên kết xem lịch<input readonly id="publicLink" value="${escape(publicURL(date))}"></label>`,'Mở lịch',()=>location.assign(publicURL(date)),'<button id="copyLink" type="button">Sao chép</button>')
+      $('#copyLink').onclick=async()=>{
+        $('#publicLink').select()
+        try{await navigator.clipboard.writeText(publicURL(date));$('#copyLink').textContent='Đã sao chép'}catch{toast('Nhấn Ctrl+C để sao chép')}
+      }
+    }catch(e){
+      if(box.isConnected){
+        lock(false)
+        message.textContent=e.name==='Error'?e.message:'Chưa xác nhận được kết quả. Hãy kiểm tra lại lịch công khai.'
+      }
+    }
+  }
+}
+if(web){
+  document.body.classList.add('online')
+  document.body.classList.toggle('public',viewing)
+  $('#mode').hidden=false
+  $('#mode').innerHTML=viewing?icon('Pencil')+'Soạn lịch':icon('Globe')+'Xem lịch'
+  $('#mode').onclick=()=>{
+    if(!viewing){location.assign(publicURL(start));return}
+    location.assign(publicURL(publishedWeeks.length?start:null)+'#soan')
+  }
+  window.addEventListener('hashchange',()=>location.reload())
+  $('#publish').hidden=viewing
+  $('#publish').onclick=publishDialog
+}
+if(web&&fixedWeek){
+  start=requested
+  month=start.slice(0,7)+'-01'
+  if(!viewing){
+    history.replaceState(null,'',publicURL()+'#soan')
+    save()
+  }
+}
+if(viewing){
+  $('#refresh').hidden=$('#published').hidden=false
+  $('#refresh').onclick=()=>refreshPublic(true)
+  $('#published').onclick=pickPublished
+  $('#export').disabled=true
+  publicMessage='Đang tải lịch…'
+  setInterval(()=>{if(!document.hidden)refreshPublic()},30000)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublic()})
+  refreshPublic()
 }
 storageStatus()
 render()

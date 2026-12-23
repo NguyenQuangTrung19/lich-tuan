@@ -6,7 +6,14 @@
 
 ## Dùng trên web
 
-Mở đường dẫn trên bằng Edge hoặc Chrome. Tệp Word, PDF và ảnh quét được xử lý trong trình duyệt. Trang web dùng chung một địa chỉ công khai, còn lịch và danh mục lưu riêng trên từng trình duyệt. Dữ liệu không tự đồng bộ giữa các thiết bị.
+Trang chính hiển thị **lịch đã công bố** cho mọi người, không cần đăng nhập. Bấm **Tuần đã công bố** để chọn tuần. Trang đang mở kiểm tra thay đổi mỗi 30 giây. Nút **Làm mới** cập nhật ngay. Khi tuần hiện tại chưa có lịch, trang chủ mở tuần sắp tới gần nhất hoặc tuần cuối đã đăng.
+
+1. Bấm [**Soạn lịch**](https://nguyenquangtrung19.github.io/lich-tuan/#soan) để mở bản nháp và danh mục trên trình duyệt đang dùng. Nhập ngày theo dạng **dd/mm/yyyy** hoặc chọn trên lịch.
+2. Nhập tài liệu và duyệt nội dung. Word, PDF, ảnh quét và văn bản OCR được xử lý trên máy. Tệp gốc, tên tệp và toàn bộ văn bản OCR không được lưu vào lịch hay gửi lên dịch vụ công bố.
+3. Kiểm tra cả tuần, kể cả các mục tạm ẩn khi lọc. Bấm **Công bố**, nhập mã quản trị và xác nhận. Tất cả các cuộc họp, địa điểm, thành phần và phân công của tuần đó sẽ được công khai. Có thể sao chép liên kết xem tuần.
+4. Khi có thay đổi, chọn **Công bố → Cập nhật** để thay thế cả tuần. Nếu đổi máy, chọn tuần cần sửa, bấm **Công bố → Lấy bản đã công bố về soạn** trước khi sửa. **Gỡ công bố** gỡ tuần đó khỏi trang công khai và vẫn giữ bản nháp trên máy.
+
+Mã quản trị chỉ dùng để đăng, cập nhật và gỡ lịch. Ứng dụng chỉ nhớ mã trong bộ nhớ của trang đến khi tải lại hoặc đóng trang. Không chia sẻ mã với người xem.
 
 Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần ra Word ở bản cũ rồi bấm **Nhập tệp** trên web để nhập lại. Cách này chuyển các cuộc họp và phân công đã ghi trong lịch. Danh mục tùy chỉnh cần được tạo riêng trên web.
 
@@ -35,7 +42,13 @@ Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần
 - Mở **Văn bản OCR** để xem phần chữ máy đọc được theo từng trang. Kiểm tra tiêu đề, ngày, giờ và tên riêng với bản gốc. Với mục báo OCR chưa rõ, hãy đánh dấu và sửa thông tin trước khi thêm.
 - Dùng bản quét đúng chiều, rõ chữ, tốt nhất khoảng 200–300 dpi. Bản mờ, chữ viết tay, dấu mộc che nội dung và bảng nhiều cột có thể bị nhận sai. Với lịch dạng bảng, ưu tiên bản Word.
 
-Dữ liệu lưu trong trình duyệt đang dùng, không tự đồng bộ với máy khác. OCR chạy ngay trên máy. Chỉ các mục đã duyệt được lưu vào lịch, không lưu toàn bộ bản quét hay văn bản OCR vào dữ liệu lịch. Dùng một cửa sổ để chỉnh sửa. Xuất Word từng tuần để sao lưu trước khi đổi máy, đổi vị trí tệp, chuyển trình duyệt hoặc xóa dữ liệu duyệt web. Để phục hồi, nhập lại bảng Word đã xuất. Các thay đổi không ghi vào tệp HTML hay tài liệu nguồn.
+Bản nháp và danh mục lưu trong trình duyệt đang dùng, không tự đồng bộ với máy khác. OCR chạy ngay trên máy. Chỉ các mục đã duyệt được lưu vào lịch, không lưu toàn bộ bản quét hay văn bản OCR vào dữ liệu lịch. Dùng một cửa sổ để chỉnh sửa. Xuất Word từng tuần để sao lưu trước khi đổi máy, đổi vị trí tệp, chuyển trình duyệt hoặc xóa dữ liệu duyệt web. Để phục hồi, nhập lại bảng Word đã xuất. Các thay đổi không ghi vào tệp HTML hay tài liệu nguồn.
+
+## Dịch vụ công bố
+
+GitHub Pages phục vụ giao diện. Cloudflare Worker trong `share-worker.mjs` đọc và ghi lịch vào D1. Chỉ dữ liệu lịch thuộc các trường cho phép mới được ghi. Mỗi lần cập nhật cần đúng phiên bản hiện có. Mỗi tuần giới hạn 500 mục và 512.000 byte JSON.
+
+Để tự triển khai, cài Wrangler 4 trong dự án hoặc đặt biến môi trường `WRANGLER_JS` trỏ tới `wrangler/bin/wrangler.js`, sau đó đăng nhập Wrangler và chạy `node deploy-share.mjs`. Giữ kín và sao lưu thư mục `deployment/` chứa mã quản trị và cấu hình triển khai. Dùng đúng tài khoản Cloudflare khi cập nhật. Khi đổi tên miền, sửa địa chỉ API trong `app.js`, `connect-src` trong `index.html` và nguồn được phép trong `share-worker.mjs` trước khi dựng lại.
 
 ## Phát triển
 

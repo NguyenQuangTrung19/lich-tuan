@@ -2,8 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data: blob:; connect-src https://lich-tuan-ad06580b6e.lichtuan.workers.dev; base-uri 'none'; form-action 'none'">
 <title>Lịch tuần · Đảng ủy xã Hòa Hội</title>
 <style>/*STYLES*/</style>
 </head>
@@ -23,6 +24,8 @@
     <kbd>/</kbd>
     <button id="closeSearch" class="icon" aria-label="Đóng tìm kiếm"><i data-icon="X"></i></button>
   </div>
+  <button id="mode" hidden></button>
+  <button id="publish" hidden><i data-icon="Globe"></i>Công bố</button>
   <button id="catalogs" class="quiet" aria-label="Quản lý danh mục"><i data-icon="ListChecks"></i><span>Danh mục</span></button>
   <button id="help" class="quiet" aria-label="Hướng dẫn"><i data-icon="CircleQuestionMark"></i><span>Hướng dẫn</span></button>
 </div></header>
@@ -38,6 +41,8 @@
     </div>
     <span class="push"></span>
     <div class="actions flex">
+      <button id="published" hidden><i data-icon="CalendarDays"></i>Tuần đã công bố</button>
+      <button id="refresh" hidden title="Làm mới"><span>Làm mới</span><i data-icon="RefreshCw"></i></button>
       <div class="import flex">
         <button id="drop" title="Nhập Word, PDF hoặc PDF scan"><i data-icon="FileUp"></i>Nhập tệp</button>
         <button id="ocrOptions" popovertarget="ocrMenu" title="Tùy chọn OCR" aria-label="Tùy chọn OCR"><i data-icon="ChevronDown"></i></button>

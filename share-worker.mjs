@@ -1,0 +1,64 @@
+// Only structured meeting fields may cross the upload boundary.
+const keys=['date','time','title','place','chair','guests','prepare','lead','staff']
+const dayMs=86400000
+const validDate=s=>typeof s==='string' && /^\d{4}-\d\d-\d\d$/.test(s) &&
+  Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s
+export function validWeek(start,body){
+  if(!validDate(start)||new Date(start).getUTCDay()!==1||
+    !body||!Number.isInteger(body.number)||body.number<1||body.number>53||
+    !Array.isArray(body.events)||body.events.length>500||
+    Object.keys(body).some(k=>!['events','number'].includes(k)))return false
+  return body.events.every(e=>e&&typeof e==='object'&&
+    Object.entries(e).every(([k,v])=>keys.includes(k)&&typeof v==='string'&&v.length<=8192)&&
+    validDate(e.date)&&e.date>=start&&Date.parse(e.date)-Date.parse(start)<7*dayMs&&
+    typeof e.time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(e.time)&&e.title?.trim())
+}
+async function digest(value){
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+}
+const headers={
+  'Access-Control-Allow-Origin':'https://nguyenquangtrung19.github.io',
+  'Access-Control-Allow-Methods':'GET, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers':'Authorization, Content-Type, If-Match',
+  'Access-Control-Max-Age':'3600',
+  'Cache-Control':'no-store',
+  'X-Content-Type-Options':'nosniff'
+}
+const reply=(status,body)=>body===undefined?new Response(null,{status,headers}):Response.json(body,{status,headers})
+async function handle(request,env){
+  const {method}=request
+  const path=new URL(request.url).pathname
+  if(method==='OPTIONS')return reply(204)
+  const db=env.DB
+  const version=request.headers.get('if-match')
+  if(method==='GET'&&path==='/weeks'){
+    return reply(200,(await db.prepare('SELECT start,version,modified FROM publications ORDER BY start').all()).results)
+  }
+  const start=path.slice(1)
+  if(!validDate(start)||new Date(start).getUTCDay()!==1)return reply(400)
+  if(method==='GET'){
+    const row=await db.prepare('SELECT start,version,modified,schedule FROM publications WHERE start=?').bind(start).first()
+    return row?reply(200,{start,version:row.version,modified:row.modified,...JSON.parse(row.schedule)}):reply(404)
+  }
+  const token=/^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization'))?.[1]
+  if(!token||await digest(token)!==env.ADMIN_SHA256)return reply(403)
+  if(method==='DELETE'){
+    const r=await db.prepare('DELETE FROM publications WHERE start=? AND version=?').bind(start,version).run()
+    return reply(r.meta.changes?204:409)
+  }
+  if(method!=='PUT')return reply(405)
+  if(request.headers.get('content-type')!=='application/json')return reply(415)
+  const length=Number(request.headers.get('content-length'))
+  if(!length||length>512000)return reply(413)
+  const body=await request.json().catch(()=>null)
+  if(!validWeek(start,body))return reply(400)
+  const values=[crypto.randomUUID(),Date.now(),JSON.stringify(body),start]
+  const row=version?
+    await db.prepare('UPDATE publications SET version=?,modified=?,schedule=? WHERE start=? AND version=? RETURNING version,modified').bind(...values,version).first():
+    await db.prepare('INSERT INTO publications(version,modified,schedule,start) VALUES(?,?,?,?) ON CONFLICT(start) DO NOTHING RETURNING version,modified').bind(...values).first()
+  return row?reply(200,row):reply(409)
+}
+export default {async fetch(request,env){
+  try{return await handle(request,env)}catch{return reply(500)}
+}}
