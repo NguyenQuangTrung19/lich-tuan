@@ -6,14 +6,14 @@
 
 ## Dùng trên web
 
-Trang chính hiển thị **lịch đã công bố** cho mọi người, không cần đăng nhập. Bấm **Tuần đã công bố** để chọn tuần. Trang đang mở kiểm tra thay đổi mỗi 30 giây. Nút **Làm mới** cập nhật ngay. Khi tuần hiện tại chưa có lịch, trang chủ mở tuần sắp tới gần nhất hoặc tuần cuối đã đăng.
+Mọi người mở trang chính đều xem được lịch chung. Trang tự kiểm tra thay đổi mỗi 10 giây khi đang hiển thị. Chọn **Làm mới** để kiểm tra ngay hoặc **Tuần có lịch** để chọn tuần khác.
 
-1. Bấm [**Soạn lịch**](https://nguyenquangtrung19.github.io/lich-tuan/#soan) để mở bản nháp và danh mục trên trình duyệt đang dùng. Nhập ngày theo dạng **dd/mm/yyyy** hoặc chọn trên lịch.
-2. Nhập tài liệu và duyệt nội dung. Word, PDF, ảnh quét và văn bản OCR được xử lý trên máy. Tệp gốc, tên tệp và toàn bộ văn bản OCR không được lưu vào lịch hay gửi lên dịch vụ công bố.
-3. Kiểm tra cả tuần, kể cả các mục tạm ẩn khi lọc. Bấm **Công bố**, nhập mã quản trị và xác nhận. Tất cả các cuộc họp, địa điểm, thành phần và phân công của tuần đó sẽ được công khai. Có thể sao chép liên kết xem tuần.
-4. Khi có thay đổi, chọn **Công bố → Cập nhật** để thay thế cả tuần. Nếu đổi máy, chọn tuần cần sửa, bấm **Công bố → Lấy bản đã công bố về soạn** trước khi sửa. **Gỡ công bố** gỡ tuần đó khỏi trang công khai và vẫn giữ bản nháp trên máy.
+1. Trên máy soạn, mở [**Soạn lịch**](https://nguyenquangtrung19.github.io/lich-tuan/#soan), nhập mã quản trị và chọn **Đăng nhập**. **Ghi nhớ đăng nhập trên máy này** duy trì phiên qua các lần mở trình duyệt. Phiên hết hạn sau khoảng 30 ngày không hoạt động. Trên máy dùng chung, bỏ dấu chọn và **Đăng xuất** khi làm xong.
+2. Bấm **Lưu lịch** khi thêm hoặc sửa một cuộc họp. Khi nhập Word hay PDF, duyệt các mục rồi bấm **Lưu lên lịch chung**. Các thay đổi và thao tác xóa áp dụng trực tiếp cho tất cả người xem. Địa điểm và phân công cũng hiển thị công khai. Tệp nguồn, tên tệp và toàn bộ phần chữ OCR chỉ được xử lý trên máy.
+3. Kiểm tra trạng thái **Đã lưu lên lịch chung**. Nếu mất mạng, giữ nguyên cửa sổ nhập liệu và bấm lưu lại khi có kết nối. Nếu máy khác đã sửa cùng tuần, đối chiếu thay đổi trước khi tải lại và nhập lại phần cần sửa.
+4. Nếu đã nhập lịch trước khi có tự động đồng bộ, mở **Lịch cũ** trên chính máy và trình duyệt đã nhập. Kiểm tra từng mục rồi bấm **Lưu lên lịch chung** một lần. Đăng nhập không tự gửi bản nháp cũ lên mạng.
 
-Mã quản trị chỉ dùng để đăng, cập nhật và gỡ lịch. Ứng dụng chỉ nhớ mã trong bộ nhớ của trang đến khi tải lại hoặc đóng trang. Không chia sẻ mã với người xem.
+Giữ kín mã quản trị. Trình duyệt sử dụng mã phiên riêng cho các lần lưu.
 
 Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần ra Word ở bản cũ rồi bấm **Nhập tệp** trên web để nhập lại. Cách này chuyển các cuộc họp và phân công đã ghi trong lịch. Danh mục tùy chỉnh cần được tạo riêng trên web.
 
@@ -42,11 +42,11 @@ Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần
 - Mở **Văn bản OCR** để xem phần chữ máy đọc được theo từng trang. Kiểm tra tiêu đề, ngày, giờ và tên riêng với bản gốc. Với mục báo OCR chưa rõ, hãy đánh dấu và sửa thông tin trước khi thêm.
 - Dùng bản quét đúng chiều, rõ chữ, tốt nhất khoảng 200–300 dpi. Bản mờ, chữ viết tay, dấu mộc che nội dung và bảng nhiều cột có thể bị nhận sai. Với lịch dạng bảng, ưu tiên bản Word.
 
-Bản nháp và danh mục lưu trong trình duyệt đang dùng, không tự đồng bộ với máy khác. OCR chạy ngay trên máy. Chỉ các mục đã duyệt được lưu vào lịch, không lưu toàn bộ bản quét hay văn bản OCR vào dữ liệu lịch. Dùng một cửa sổ để chỉnh sửa. Xuất Word từng tuần để sao lưu trước khi đổi máy, đổi vị trí tệp, chuyển trình duyệt hoặc xóa dữ liệu duyệt web. Để phục hồi, nhập lại bảng Word đã xuất. Các thay đổi không ghi vào tệp HTML hay tài liệu nguồn.
+Bản HTML ngoại tuyến và các danh mục riêng chỉ lưu trong trình duyệt đang dùng. OCR chạy ngay trên máy. Chỉ các mục đã duyệt được lưu vào lịch, không lưu toàn bộ bản quét hay văn bản OCR vào dữ liệu lịch. Dùng một cửa sổ để chỉnh sửa. Xuất Word từng tuần để sao lưu trước khi đổi máy, đổi vị trí tệp, chuyển trình duyệt hoặc xóa dữ liệu duyệt web. Để phục hồi, nhập lại bảng Word đã xuất. Các thay đổi không ghi vào tệp HTML hay tài liệu nguồn.
 
-## Dịch vụ công bố
+## Dịch vụ đồng bộ
 
-GitHub Pages phục vụ giao diện. Cloudflare Worker trong `share-worker.mjs` đọc và ghi lịch vào D1. Chỉ dữ liệu lịch thuộc các trường cho phép mới được ghi. Mỗi lần cập nhật cần đúng phiên bản hiện có. Mỗi tuần giới hạn 500 mục và 512.000 byte JSON.
+GitHub Pages phục vụ giao diện. Cloudflare Worker trong `share-worker.mjs` đọc và ghi lịch vào D1. Dịch vụ chỉ nhận các trường lịch cho phép và lưu phiên quản trị dưới dạng mã băm kèm hạn dùng. Mỗi lần cập nhật cần đúng phiên bản hiện có. Mỗi tuần giới hạn 500 mục và 512.000 byte JSON.
 
 Để tự triển khai, cài Wrangler 4 trong dự án hoặc đặt biến môi trường `WRANGLER_JS` trỏ tới `wrangler/bin/wrangler.js`, sau đó đăng nhập Wrangler và chạy `node deploy-share.mjs`. Giữ kín và sao lưu thư mục `deployment/` chứa mã quản trị và cấu hình triển khai. Dùng đúng tài khoản Cloudflare khi cập nhật. Khi đổi tên miền, sửa địa chỉ API trong `app.js`, `connect-src` trong `index.html` và nguồn được phép trong `share-worker.mjs` trước khi dựng lại.
 
@@ -63,6 +63,6 @@ npm run build
 npm run test:browser
 ```
 
-Lệnh cuối dùng Microsoft Edge để thử ngoại tuyến. Tệp `index.html` là đầu vào của trình đóng gói. Mở `dist/LichTuan.html` sau khi build. Chạy `npm run package` để cập nhật bản trống `LichTuan.zip` không kèm dữ liệu lịch. Tệp `mau.docx` đã bỏ lịch cá nhân, tên người ký và thông tin tác giả. Không thay trực tiếp bằng một công văn. Khi sửa mẫu cần giữ các vị trí `{{week}}`, `{{issue}}`, `{{signer}}` và một hàng 9 ô sau hai hàng tiêu đề của bảng thứ hai.
+Lệnh cuối dùng Microsoft Edge để thử bản ngoại tuyến và mô phỏng đồng bộ nhiều máy với cơ sở dữ liệu trong bộ nhớ. Tệp `index.html` là đầu vào của trình đóng gói. Mở `dist/LichTuan.html` sau khi build. Chạy `npm run package` để cập nhật bản trống `LichTuan.zip` không kèm dữ liệu lịch. Tệp `mau.docx` đã bỏ lịch cá nhân, tên người ký và thông tin tác giả. Không thay trực tiếp bằng một công văn. Khi sửa mẫu cần giữ các vị trí `{{week}}`, `{{issue}}`, `{{signer}}` và một hàng 9 ô sau hai hàng tiêu đề của bảng thứ hai.
 
 Để tạo bản riêng cho nội bộ, chạy `node build.mjs tmp/week.json` với mảng JSON gồm các trường `date` (YYYY-MM-DD), `time` (HH:mm), `title` và các trường tùy chọn `place`, `chair`, `guests`, `prepare`, `lead`, `staff`. Dữ liệu sẽ nằm trực tiếp trong bản HTML đó kể cả khi xóa lịch trên giao diện. Giữ dữ liệu và các bản dựng nội bộ ngoài Git.

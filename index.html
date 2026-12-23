@@ -25,7 +25,7 @@
     <button id="closeSearch" class="icon" aria-label="Đóng tìm kiếm"><i data-icon="X"></i></button>
   </div>
   <button id="mode" hidden></button>
-  <button id="publish" hidden><i data-icon="Globe"></i>Công bố</button>
+  <button id="logout" hidden title="Đăng xuất quản trị"><i data-icon="LogOut"></i>Đăng xuất</button>
   <button id="catalogs" class="quiet" aria-label="Quản lý danh mục"><i data-icon="ListChecks"></i><span>Danh mục</span></button>
   <button id="help" class="quiet" aria-label="Hướng dẫn"><i data-icon="CircleQuestionMark"></i><span>Hướng dẫn</span></button>
 </div></header>
@@ -41,7 +41,7 @@
     </div>
     <span class="push"></span>
     <div class="actions flex">
-      <button id="published" hidden><i data-icon="CalendarDays"></i>Tuần đã công bố</button>
+      <button id="published" hidden><i data-icon="CalendarDays"></i>Tuần có lịch</button>
       <button id="refresh" hidden title="Làm mới"><span>Làm mới</span><i data-icon="RefreshCw"></i></button>
       <div class="import flex">
         <button id="drop" title="Nhập Word, PDF hoặc PDF scan"><i data-icon="FileUp"></i>Nhập tệp</button>
@@ -59,12 +59,13 @@
         <button id="gridView" title="Bảng tuần thu gọn"><i data-icon="Table2"></i><span>Bảng tuần</span></button>
         <button id="fullView" title="Danh sách đầy đủ"><i data-icon="Rows3"></i><span>Danh sách</span></button>
       </div>
-      <span id="total" aria-live="polite"></span><span class="push"></span>
+      <span id="total" aria-live="polite"></span>
+      <button id="legacy" hidden>Lịch cũ</button><span class="push"></span>
       <nav id="days" aria-label="Lọc theo ngày"></nav>
     </div>
     <div id="list" aria-label="Các cuộc họp"></div>
   </section>
-  <footer class="flex"><span id="tip"></span><span class="push"></span><span id="saved"></span></footer>
+  <footer class="flex"><span id="tip"></span><span class="push"></span><span id="saved" role="status"></span></footer>
 </main>
 <div id="picker" popover>
   <div class="flex"><h2 id="month"></h2><span class="push"></span>

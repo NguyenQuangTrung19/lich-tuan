@@ -444,22 +444,37 @@ dialog.wide{width:min(96%,1100px)}
 @media(max-width:385px){#range{font-size:10.5px}.navigation{gap:5px}#today{padding:0 5px}.arrows button{width:26px;padding:0 3px}}
 @media(max-width:970px){.wide .vn-date,.editor .vn-date{font-size:12px;padding-left:5px}}
 
-#mode,#publish{margin-left:10px;min-height:34px;font-size:13px;padding-inline:11px;gap:6px}
-#publish,.public #mode{color:#006452;background:var(--tint);border-color:#b0e0d5}
+#mode,#logout{margin-left:10px;min-height:34px;font-size:13px;padding-inline:11px;gap:6px}
+#logout,.public #mode{color:#006452;background:var(--tint);border-color:#b0e0d5}
 .public :is(#catalogs,#create,#more,.import,.edit,[data-new]){display:none}
 .public .slot .entry{width:calc(100% - 9px)}
 .public .empty .flex{margin-top:16px}
-#published svg,#mode svg,#publish svg{width:16px}
+#published svg,#mode svg,#logout svg{width:16px}
 #publishedList{display:grid;gap:8px}
 #publishedList button{justify-content:space-between}
 #publishedList span,.meeting p{font-weight:450;color:var(--sub)}
 .meeting p{white-space:pre-wrap;margin-bottom:12px}
 .meeting h3{font-size:14px}
 .meeting h2{font:620 16px/1.45 var(--display);margin-top:12px;overflow-wrap:anywhere}
-#pubMessage{color:#a12e22;margin:12px 0;white-space:pre-wrap}
-#pubForm p{margin-bottom:12px;line-height:1.6}
-#loadPublished{margin-bottom:13px;font-size:13px}
-#adminCode{font-family:monospace}
+#legacy{font-size:12px;font-weight:620;padding:0 7px;min-height:29px;background:#fff5db;color:#8c5700;border-color:#efd49a}
+#adminCode{font-family:monospace;font-size:16px}
+#syncError{padding:10px 16px;background:#fff1e4;color:#922d17;font-size:13px;line-height:1.5}
+#loginNotice{margin-top:13px;font-size:13px}
+#loginNotice .summary{margin-bottom:12px}
+#rememberLine{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:500}
+#rememberLine input{width:17px;height:17px;accent-color:var(--blue);margin:0}
+#syncError.pending{background:var(--tint);color:#006452}
+body.locked:has(dialog[open]){background:linear-gradient(145deg,#eefaf7,#e8f2f5)}
+body.locked dialog::backdrop{background:transparent}
+body.locked dialog{border-top:4px solid var(--blue);box-shadow:0 15px 50px #153b4921}
+body.locked .modalHead h2{font:760 21px var(--display)}
+body.locked .modalHead h2:before{content:'LỊCH TUẦN   /   ĐẢNG ỦY XÃ HÒA HỘI';display:block;color:var(--blue);letter-spacing:1px;font:680 11px 'Inter Variable',sans-serif;margin-bottom:7px}
+@media(max-width:380px){body.locked .modalHead h2:before{letter-spacing:.2px;font-size:10px}}
+body.locked main,body.locked header{visibility:hidden}
+@media(min-width:761px) and (max-width:1100px){.online .viewbar:has(#legacy:not([hidden])) #views span{display:none}}
+@media(max-width:425px){.online .viewbar:has(#legacy:not([hidden])) #total{display:none}}
+@media(max-width:355px){.online #logout{font-size:0;gap:0}.online #logout svg{display:block}}
+
 @media(max-width:1150px){
   .online .unit,#refresh span{display:none}
 }
@@ -469,8 +484,8 @@ dialog.wide{width:min(96%,1100px)}
   #published svg{display:none}
 }
 @media(max-width:760px){
-  #mode,#publish{font-size:12px;margin-left:5px;padding:0 7px}
-  #mode svg,#publish svg{display:none}
+  #mode,#logout{font-size:12px;margin-left:5px;padding:0 7px}
+  #mode svg,#logout svg{display:none}
   .online #catalogs,.online #help{margin-left:3px;padding:0 3px}
   .online .logo{gap:5px;font-size:16px}
   .online .logo svg{width:27px}
@@ -481,5 +496,5 @@ dialog.wide{width:min(96%,1100px)}
 @media(max-width:390px){
   .online:not(.public) .logo svg{display:none}
   .online:not(.public) .logo{font-size:14px}
-  #mode,#publish{font-size:11px;padding-inline:5px}
+  #mode,#logout{font-size:11px;padding-inline:5px}
 }

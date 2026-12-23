@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node --test test.mjs",
+    "test": "node --test test.mjs sync-test.mjs",
     "build": "node build.mjs",
     "package": "node build.mjs --package",
-    "test:browser": "node browser-test.mjs && node catalog-test.mjs && node layout-test.mjs"
+    "test:browser": "node browser-test.mjs && node catalog-test.mjs && node layout-test.mjs && node admin-test.mjs"
   },
   "type": "module",
   "dependencies": {

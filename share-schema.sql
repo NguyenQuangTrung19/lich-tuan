@@ -4,3 +4,8 @@ CREATE TABLE IF NOT EXISTS publications (
   modified INTEGER NOT NULL,
   schedule TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  token_hash TEXT PRIMARY KEY,
+  owner_hash TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);

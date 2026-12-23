@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright-core'
+import {fixture} from './sync-test.mjs'
+
+// Exercise two browsers against a private, in-memory copy of the Worker.
+const {serve,sql,code}=fixture()
+const site='https://nguyenquangtrung19.github.io/lich-tuan/'
+const api='https://lich-tuan-ad06580b6e.lichtuan.workers.dev'
+const browser=await chromium.launch({channel:'msedge'})
+const errors=[]
+let offline=false
+try{
+  async function open(url){
+    const p=await browser.newPage({locale:'vi-VN',viewport:{width:1366,height:768}})
+    p.on('pageerror',e=>errors.push(e.message))
+    p.on('dialog',d=>d.accept())
+    p.setDefaultTimeout(7000)
+    await p.route('**/*',async r=>{
+      const req=r.request()
+      if(req.url().startsWith(site))return r.fulfill({path:'dist/LichTuan.html',contentType:'text/html;charset=utf-8'})
+      if(!req.url().startsWith(api+'/'))return r.abort()
+      if(offline&&req.url()===api+'/sync')return r.abort()
+      const body=req.postData()||undefined
+      const result=await serve(new Request(req.url(),{method:req.method(),headers:{...req.headers(),'content-length':String(Buffer.byteLength(body||''))},body}))
+      await r.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:await result.text()})
+    })
+    await p.goto(url)
+    return p
+  }
+  const snap=async(p,name)=>{if(process.env.SCREENSHOTS)await p.screenshot({path:'tmp/'+name+'.png'})}
+  const day='2027-01-04',date='04/01/2027'
+  const editor=await open(site+'#soan')
+  const reader=await open(site+'?tuan='+day)
+  const primary='#modal .footer .primary'
+  await editor.evaluate(start=>{
+    const local={start,numbers:{},events:[{id:'legacy',date:start,time:'07:30',title:'Họp đầu tuần',file:'secret.pdf',evidence:'ocr text'}]}
+    localStorage.setItem('lich-tuan-hoa-hoi-v1',JSON.stringify(local))
+  },day)
+  await editor.reload()
+  await editor.waitForSelector('#adminCode')
+  await snap(editor,'login')
+  await editor.fill('#adminCode','f'.repeat(64))
+  await editor.click(primary)
+  await editor.waitForSelector('#syncError:text("chưa đúng")')
+  await editor.fill('#adminCode',code)
+  await editor.click(primary)
+  await editor.waitForSelector('#legacy')
+  assert.equal(await editor.locator('.entry').count(),0)
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM publications').get().n,0)
+  assert.ok(!await editor.evaluate(key=>JSON.stringify(localStorage).includes(key),code))
+  await editor.reload()
+  await editor.waitForSelector('#logout')
+  await editor.click('#legacy')
+  await editor.click(primary)
+  await editor.waitForSelector('.entry')
+  await editor.waitForSelector('#legacy',{state:'hidden'})
+  assert.doesNotMatch(sql.prepare('SELECT schedule FROM publications').get().schedule,/secret|ocr text|file|evidence/)
+  await reader.waitForSelector('.entry',{timeout:14500})
+  assert.match(await reader.innerText('.entry'),/Họp đầu tuần/)
+  await editor.click('#create')
+  await editor.fill('[name=title]','Thảo luận')
+  await editor.fill('[name=date]',date)
+  await editor.fill('[name=time]','09:00')
+  offline=true
+  await editor.click(primary)
+  await editor.waitForSelector('#syncError:text("Kiểm tra mạng")')
+  assert.equal(await editor.inputValue('[name=title]'),'Thảo luận')
+  offline=false
+  await editor.click(primary)
+  await editor.waitForSelector('#modal',{state:'hidden'})
+  await reader.click('#refresh')
+  await reader.waitForSelector('.entry:has-text("Thảo luận")')
+  assert.equal(await reader.locator('.entry').count(),2)
+  const other=await open(site+'?tuan='+day+'#soan')
+  await other.fill('#adminCode',code)
+  await other.click(primary)
+  await other.waitForSelector('.entry')
+  await other.locator('.entry').first().click()
+  await editor.locator('.entry').first().click()
+  await editor.fill('[name=date]','11/01/2027')
+  await editor.click(primary)
+  await editor.waitForSelector('#modal',{state:'hidden'})
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM publications').get().n,2)
+  await other.click(primary)
+  await other.waitForSelector('#syncError:text("máy khác")')
+  await other.close()
+  await editor.click('.entry')
+  await editor.click('#delete')
+  await editor.waitForSelector('#modal',{state:'hidden'})
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM publications').get().n,1)
+  for(const width of [1366,981,761,390,320]){
+    await editor.setViewportSize({width,height:768})
+    await editor.waitForTimeout(80)
+    assert.equal(await editor.evaluate(()=>document.documentElement.scrollWidth),width)
+    await snap(editor,'admin-'+width)
+  }
+  await editor.click('#logout')
+  await editor.waitForSelector('#refresh')
+  await editor.click('#mode')
+  await editor.waitForSelector('#adminCode')
+  assert.deepEqual(errors,[])
+  console.log('OK: admin login, persistence, legacy review, public refresh, offline retry, cross-week edits, conflict, deletion, logout')
+}finally{await browser.close();sql.close()}

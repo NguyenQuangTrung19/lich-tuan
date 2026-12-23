@@ -19,17 +19,77 @@ async function digest(value){
 }
 const headers={
   'Access-Control-Allow-Origin':'https://nguyenquangtrung19.github.io',
-  'Access-Control-Allow-Methods':'GET, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS',
   'Access-Control-Allow-Headers':'Authorization, Content-Type, If-Match',
   'Access-Control-Max-Age':'3600',
   'Cache-Control':'no-store',
   'X-Content-Type-Options':'nosniff'
 }
 const reply=(status,body)=>body===undefined?new Response(null,{status,headers}):Response.json(body,{status,headers})
+const lifetime=30*dayMs
+const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')
+async function admin(request,env,path){
+  const db=env.DB
+  const token=/^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization'))?.[1]
+  if(!token)return reply(403)
+  const hash=await digest(token)
+  const now=Date.now()
+  if(path==='/session'&&request.method==='POST'){
+    if(hash!==env.ADMIN_SHA256)return reply(403)
+    const session=newToken()
+    await db.batch([
+      db.prepare('DELETE FROM admin_sessions WHERE expires<=? OR owner_hash<>?').bind(now,hash),
+      db.prepare('INSERT INTO admin_sessions VALUES(?,?,?)').bind(await digest(session),hash,now+lifetime)
+    ])
+    return reply(200,{session})
+  }
+  if(path==='/session'&&request.method==='DELETE'){
+    await db.prepare('DELETE FROM admin_sessions WHERE token_hash=?').bind(hash).run()
+    return reply(204)
+  }
+  const session=await db.prepare('SELECT expires FROM admin_sessions WHERE token_hash=? AND owner_hash=? AND expires>?').bind(hash,env.ADMIN_SHA256,now).first()
+  if(!session)return reply(401)
+  if(session.expires<now+29*dayMs){
+    await db.prepare('UPDATE admin_sessions SET expires=? WHERE token_hash=?').bind(now+lifetime,hash).run()
+  }
+  if(path==='/editor'&&request.method==='GET'){
+    const rows=await db.prepare('SELECT start,version,schedule FROM publications').all()
+    return reply(200,rows.results.map(({start,version,schedule})=>({start,version,...JSON.parse(schedule)})))
+  }
+  if(path!=='/sync'||request.method!=='POST')return reply(405)
+  if(request.headers.get('content-type')!=='application/json')return reply(415)
+  const length=Number(request.headers.get('content-length'))
+  if(!length||length>2000000)return reply(413)
+  const edits=await request.json().catch(()=>null)
+  if(!Array.isArray(edits)||!edits.length||edits.length>104)return reply(400)
+  const changes={}
+  for(const edit of edits){
+    if(!edit||typeof edit!=='object'||Object.keys(edit).some(k=>!['start','version','schedule'].includes(k)))return reply(400)
+    const {start,version,schedule}=edit
+    if(typeof version!=='string'||version.length>80||!validWeek(start,schedule)||changes[start])return reply(400)
+    if(new TextEncoder().encode(JSON.stringify(schedule)).length>512000)return reply(413)
+    changes[start]={version,schedule}
+  }
+  // The uncorrelated version check gates the whole INSERT. D1 runs both
+  // statements in one transaction, including moves and last-item removals.
+  const v=crypto.randomUUID()
+  const write=db.prepare(`INSERT INTO publications(start,version,modified,schedule)
+    SELECT e.key,?1,?2,json_extract(e.value,'$.schedule') FROM json_each(?3) AS e
+    WHERE NOT EXISTS (
+      SELECT 1 FROM json_each(?3) AS c LEFT JOIN publications AS p ON c.key=p.start
+      WHERE coalesce(p.version,'')<>json_extract(c.value,'$.version')
+    )
+    ON CONFLICT(start) DO UPDATE SET version=excluded.version,
+      modified=excluded.modified,schedule=excluded.schedule`).bind(v,now,JSON.stringify(changes))
+  const remove=db.prepare("DELETE FROM publications WHERE version=? AND json_array_length(schedule,'$.events')=0").bind(v)
+  const [result]=await db.batch([write,remove])
+  return result.meta.changes===edits.length?reply(200,{version:v}):reply(409)
+}
 async function handle(request,env){
   const {method}=request
   const path=new URL(request.url).pathname
   if(method==='OPTIONS')return reply(204)
+  if(['/session','/editor','/sync'].includes(path))return admin(request,env,path)
   const db=env.DB
   const version=request.headers.get('if-match')
   if(method==='GET'&&path==='/weeks'){
