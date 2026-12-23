@@ -1,8 +1,16 @@
 # Lịch tuần
 
-Ứng dụng web ngoại tuyến giúp Thường trực Đảng ủy xã Hòa Hội lập lịch công tác từ giấy mời, công văn Word và PDF. Ứng dụng nhận dạng chữ tiếng Việt trên bản scan, hỗ trợ quản lý sáu danh mục và xuất bảng lịch Word khổ A4 ngang.
+**[Mở Lịch tuần trên web](https://nguyenquangtrung19.github.io/lich-tuan/)**
 
-## Dùng trên máy
+Ứng dụng giúp Thường trực Đảng ủy xã Hòa Hội lập lịch công tác từ giấy mời, công văn Word và PDF. Ứng dụng nhận dạng chữ tiếng Việt trên bản scan, hỗ trợ quản lý sáu danh mục và xuất bảng lịch Word khổ A4 ngang.
+
+## Dùng trên web
+
+Mở đường dẫn trên bằng Edge hoặc Chrome. Tệp Word, PDF và ảnh quét được xử lý trong trình duyệt. Trang web dùng chung một địa chỉ công khai, còn lịch và danh mục lưu riêng trên từng trình duyệt. Dữ liệu không tự đồng bộ giữa các thiết bị.
+
+Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần ra Word ở bản cũ rồi bấm **Chọn tệp** trên web để nhập lại. Cách này chuyển các cuộc họp và phân công đã ghi trong lịch. Danh mục tùy chỉnh cần được tạo riêng trên web.
+
+## Dùng ngoại tuyến và lập lịch
 
 1. [Tải bản trống (.zip)](https://github.com/NguyenQuangTrung19/lich-tuan/raw/refs/heads/main/LichTuan.zip), giải nén và mở `LichTuan.html` bằng Microsoft Edge hoặc Chrome bản mới. Không cần cài đặt hay đăng nhập.
 2. Bấm **Chọn tệp** hoặc kéo thả một hay nhiều văn bản Word `.docx` hoặc PDF, tối đa 30 MB mỗi tệp. Lưu lại Word `.doc` thành `.docx` trước khi nhập. Ứng dụng tự nhận dạng chữ tiếng Việt (OCR) trên các trang PDF scan, kể cả khi cùng tệp có trang chứa chữ chọn được.
@@ -29,6 +37,8 @@
 Dữ liệu lưu trong trình duyệt đang dùng, không tự đồng bộ với máy khác. OCR chạy ngay trên máy. Chỉ các mục đã duyệt được lưu vào lịch, không lưu toàn bộ bản quét hay văn bản OCR vào dữ liệu lịch. Dùng một cửa sổ để chỉnh sửa. Xuất Word từng tuần để sao lưu trước khi đổi máy, đổi vị trí tệp, chuyển trình duyệt hoặc xóa dữ liệu duyệt web. Để phục hồi, nhập lại bảng Word đã xuất. Các thay đổi không ghi vào tệp HTML hay tài liệu nguồn.
 
 ## Phát triển
+
+GitHub Actions chạy kiểm thử và tạo bản trống sau mỗi lần đẩy mã lên nhánh `main`. GitHub Pages chỉ nhận bản dựng `dist/LichTuan.html` dưới tên `index.html`. Không đưa tài liệu nội bộ hay bản có dữ liệu mẫu lên Git.
 
 Mở PowerShell trong thư mục gốc của kho `lich-tuan`, dùng Node.js 22.20 trở lên và npm.
 
