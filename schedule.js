@@ -28,12 +28,16 @@ export function getDate(s) {
 }
 // Only read the issuing number from the letterhead, not other documents
 // mentioned later in the invitation or in the legal grounds.
-export function letterReference(text){
+export function letterhead(text){
   const header=text.normalize('NFC').split(/kính\s+gửi|căn\s+cứ|thực\s+hiện|theo\s+công\s+văn|thời\s+gian\s*[:：]/iu)[0]
     .split(/\r?\n/).slice(0,18).join('\n')
-  const match=header.match(/(?:^|\n|[ \t]{2,}|[|*]\s*)\s*(?:số|sô|so|s0)\s*[:：.]?\s*([0-9O]{1,7}\s*(?:[-–—]\s*[A-ZĐ]{1,12}\s*\/\s*[A-ZĐ][A-ZĐ0-9.]*|\/\s*(?:\d{4}\s*\/\s*)?[A-ZĐ][A-ZĐ0-9.]*)(?:\s*[-–—]\s*[A-ZĐ][A-ZĐ0-9.]*)*)/iu)
-  if(!match)return ''
-  return match[1].replace(/^[0-9O]+/i,n=>n.replace(/o/gi,'0')).replace(/\s/g,'').replace(/[–—]/g,'-').replace(/\.+$/,'').toUpperCase()
+  const match=header.match(/(?:^|\n|[ \t]{2,}|[|*]\s*)\s*(?:số|sô|so|s0)\s*[:：.]?\s*([0-9O]{1,7})?\s*((?:[-–—]\s*[A-ZĐ]{1,12}\s*\/\s*[A-ZĐ][A-ZĐ0-9.]*|\/\s*(?:\d{4}\s*\/\s*)?[A-ZĐ][A-ZĐ0-9.]*)(?:\s*[-–—]\s*[A-ZĐ][A-ZĐ0-9.]*)*)/iu)
+  if(!match)return {}
+  const suffix=match[2].replace(/\s/g,'').replace(/[–—]/g,'-').replace(/\.+$/,'').toUpperCase()
+  return {suffix,reference:match[1]?match[1].replace(/o/gi,'0')+suffix:''}
+}
+export function letterReference(text){
+  return letterhead(text).reference||''
 }
 export function splitReference(title){
   const match=title.match(/\s*\(Theo\s+([0-9][\p{L}\d./–—_\s-]{1,120})\)\s*$/iu)
@@ -82,7 +86,7 @@ function subject(lines) {
   return title.replace(/^./u,c=>c.toUpperCase())
 }
 
-export function parseLetter(input) {
+export function parseLetter(input,issuedReference='') {
   const lines = input.normalize('NFC').split(/\r?\n/).map(plain).filter(Boolean)
   const title = subject(lines)
   const place = clean(lines.find(l=>/^(?:[-–•]|\d+[.)])?\s*(?:địa điểm|tại)\s*:/iu.test(l))?.split(':').slice(1).join(':') || '')
@@ -107,12 +111,26 @@ export function parseLetter(input) {
         note:setup?'Chuẩn bị':/chính thức/iu.test(context)?'Chính thức':'', evidence:plain(line+(!getDate(line) && date?' '+next:'')), skip:setup})
     }
   }
-  const reference=letterReference(input)
+  const {suffix,reference}=letterhead(input)
   if(!found.length)found.push({title,place,date:'',time:'',note:'Cần bổ sung',evidence:lines.slice(0,10).join(' ')})
   return found.map(e=>{
     const parts=splitReference(e.title)
-    return {...e,...parts,reference:parts.reference||reference}
+    const ref=parts.reference||issuedReference||reference||''
+    return {...e,...parts,reference:ref,...(!ref&&suffix?{missingNumber:suffix}:{})}
   })
+}
+
+// Only pair an unnumbered draft with an unambiguous copy in this import.
+export function pairLetterCopies(entries){
+  for(const {event:e} of entries){
+    if(!e.missingNumber||e.reference||!e.date||!e.time||!e.title)continue
+    const copies=entries.filter(({event:x,uncertain})=>!uncertain&&x.date===e.date&&x.time===e.time&&
+      x.title===e.title&&x.reference?.replace(/^\d+/,'')===e.missingNumber)
+    if(new Set(copies.map(x=>x.event.reference)).size===1){
+      e.reference=copies[0].event.reference
+      e.referenceSource=copies[0].file
+    }
+  }
 }
 
 // Simpler timetables often have a separate clock column or a date and

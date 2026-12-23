@@ -1,7 +1,7 @@
 import {unzipSync,zipSync,strFromU8,strToU8} from 'fflate'
 import {createScanner,needsOCR} from './ocr.js'
 import {headings,red,tint,weekRows} from './week-output.js'
-import {getDate,parseLetter,parseRow,plain,simpleTable} from './schedule.js'
+import {getDate,letterhead,parseLetter,parseRow,plain,simpleTable} from './schedule.js'
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const parts = (node,tag) => Array.from(node.getElementsByTagNameNS(w,tag))
@@ -117,6 +117,38 @@ async function readGrid(page,items,state) {
   }
   return result
 }
+// A signed PDF can place just the digits in a separate widget. getTextContent
+// omits its appearance. Accept only digits positioned in the issuing-number gap.
+export function stampedNumber(list,ops,items,suffix){
+  const matches=new Set()
+  let rect,number
+  for(const [i,op] of list.fnArray.entries()){
+    const args=list.argsArray[i]
+    if(op===ops.beginAnnotation){
+      rect=args[1]
+      number=''
+    }else if(rect&&op===ops.showText){
+      for(const glyph of args[0])if(typeof glyph!=='number')number+=glyph?.unicode||'?'
+    }else if(rect&&op===ops.endAnnotation){
+      const [x,y,right,top]=rect
+      rect=null
+      number=number.replace(/\s/g,'')
+      if(!/^\d{1,7}$/.test(number))continue
+      const row=items.filter(p=>p.y>=y-3&&p.y<=top+2&&p.x<=right+12&&p.x+p.width>=x-35)
+      const label=row.find(p=>/số\s*[:：.]?\s*$/iu.test(p.text)&&Math.abs(p.x+p.width-x)<15)
+      if(!label)continue
+      const line=textLines(items.filter(p=>p.x>=label.x&&Math.abs(p.y-label.y)<3&&p.x<right+180))
+      if(letterhead(line).suffix===suffix)matches.add(number+suffix)
+    }
+  }
+  return matches.size===1?[...matches][0]:''
+}
+async function pdfReference(page,items,text,ops){
+  const {reference,suffix}=letterhead(text)
+  if(reference||!suffix)return reference
+  return stampedNumber(await page.getOperatorList(),ops,items,suffix)
+}
+
 let pdfEngine
 // Scanners can store pages as JBIG2 or JPEG 2000 instead of ordinary JPEG.
 class EmbeddedPDFData {
@@ -147,6 +179,7 @@ async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false
         x:i.transform[4],y:i.transform[5],width:i.width,text:i.str.normalize('NFC')
       }))
       let text=textLines(items)
+      const reference=await pdfReference(page,items,text,pdfEngine.OPS)
       if(forceOCR || await needsOCR(page,text,pdfEngine.OPS)){
         progress(n,pdf.numPages,true,0)
         const scan=await scanner.read(page,value=>progress(n,pdf.numPages,true,value))
@@ -160,24 +193,25 @@ async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false
           throw Error('Không tách được các cột lịch PDF. Hãy nhập bảng Word gốc.')
         rows.push(...entries)
       }
-      pages.push(text)
+      pages.push({text,reference})
       page.cleanup()
     }
-    if(!pages.join('').trim()) throw Error('Không nhận dạng được chữ trong PDF. Hãy kiểm tra chiều trang và độ rõ của bản quét.')
+    if(!pages.some(p=>p.text.trim())) throw Error('Không nhận dạng được chữ trong PDF. Hãy kiểm tra chiều trang và độ rõ của bản quét.')
     if(rows.length)return rows
     // Join continuations (e.g. a heading on page 1 and times on page 2),
     // but don't use the first invitation's heading for a new invitation.
     const letters=[]
-    let section=''
-    for(const page of pages){
+    let section='',issued=''
+    for(const {text:page,reference} of pages){
       if(/(?:^|\n)\s*(?:giấy mời|thư mời|thông báo)\s*(?:\n|$)/iu.test(page.slice(0,700))
         && section && parseLetter(section).some(e=>e.time)){
-        letters.push(...parseLetter(section))
+        letters.push(...parseLetter(section,issued))
         section=''
       }
+      if(!section)issued=reference||''
       section+=page+'\n'
     }
-    return letters.concat(parseLetter(section))
+    return letters.concat(parseLetter(section,issued))
   } finally {
     scanner.dispose()
     await task.destroy()

@@ -1,7 +1,7 @@
 import {createElement, CircleCheck, CircleQuestionMark, Plus, Download, ChevronLeft, ChevronRight, Upload, Search, Ellipsis, X, MapPin, Pencil, Trash2, CalendarDays, TriangleAlert, FileText, Check, Sun, Sunset, Moon, CalendarPlus, LockKeyhole} from 'lucide'
 import {add,display,getDate,iso,local,monday,order,period,plain,similar,weekdays,weekNumber} from './schedule.js'
 import {exportPdf} from './export-pdf.js'
-import {meetingTitle,statusText} from './schedule.js'
+import {meetingTitle,pairLetterCopies,statusText} from './schedule.js'
 import {extract,exportWeek} from './documents.js'
 import {setupCatalogs} from './catalogs.js'
 import {normalizeTime,setupTimes} from './time-field.js'
@@ -490,7 +490,7 @@ $('#export').onclick=()=>{
 $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instructions">
   ${web?'<h3>Lịch công khai</h3><p>Mọi người đều xem được lịch đã công bố. Chọn Soạn lịch và đăng nhập quản trị. Khi bấm Lưu, xác nhận nhập hoặc xóa, thay đổi được áp dụng cho mọi người. Chọn Lịch cũ để duyệt bản nháp đã lưu trên máy trước đây. Tệp nguồn chỉ được đọc trên máy.</p>':''}
   <h3>1. Chọn tệp</h3><p>Thả công văn, giấy mời Word (.docx) hoặc PDF vào trang. Với PDF scan, ứng dụng tự nhận dạng chữ tiếng Việt ngay trên máy. Nếu PDF có lớp chữ bị lỗi, bấm mũi tên cạnh Nhập tệp, chọn “Luôn dùng OCR cho PDF” rồi nhập lại. Nên dùng bản quét rõ, đúng chiều. Với bảng lịch 9 cột, ưu tiên nhập Word.</p>
-  <h3>2. Kiểm tra thông tin</h3><p>Đối chiếu tiêu đề, số công văn, ngày và giờ với văn bản gốc. Bổ sung số và ký hiệu nếu văn bản thiếu số. Phần mềm nhận dạng theo mẫu câu nên có thể bỏ sót hoặc đọc nhầm. Chọn từng mục trong danh sách để xem và sửa. Đánh dấu các mục muốn nhập. Mốc chuẩn bị và mục nghi trùng được bỏ chọn sẵn.</p>
+  <h3>2. Kiểm tra thông tin</h3><p>Đối chiếu tiêu đề, số công văn, ngày và giờ với văn bản gốc. Nếu Word chưa có số, hãy chọn bản PDF đã đóng dấu hoặc nhập cả hai tệp cùng lúc. Có thể điền hoặc sửa số và ký hiệu trước khi lưu. Phần mềm nhận dạng theo mẫu câu nên có thể bỏ sót hoặc đọc nhầm. Chọn từng mục trong danh sách để xem và sửa. Đánh dấu các mục muốn nhập. Mốc chuẩn bị và mục nghi trùng được bỏ chọn sẵn.</p>
   <h3>3. Hoàn thiện lịch</h3><p>Nhập giờ từ 00:00 đến 23:59 hoặc bấm biểu tượng đồng hồ. Ví dụ, 2 giờ chiều nhập 14:00 hoặc 1400. Chọn Tạm hoãn để tô đỏ cuộc họp hoặc Đang diễn ra để trở về trạng thái mặc định. Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
   <p>Bấm mũi tên bên phải mỗi ô để chọn từ danh sách hoặc gõ trực tiếp. Mở Phân công và thành phần tham dự để chọn người, đơn vị. Với ô nhiều dòng, bấm lại để bỏ chọn. Vào Danh mục để thêm, sửa hoặc xóa lựa chọn cho các lần sau.</p>
   <h3>4. Xuất lịch</h3><p>Chọn Xuất lịch rồi bấm Tải Word hoặc Tải PDF. Cả hai bản đều giữ 9 cột và tô đỏ các cuộc họp tạm hoãn.</p>
@@ -515,6 +515,8 @@ function review(entries,errors,scans,legacy=false){
       <label class="check"><input type="checkbox" ${select?'checked':''}>${i+1}. ${escape(e.note||'Lịch công tác')}<span class="review-when">${e.date&&e.time?' · '+escape(e.time)+' ngày '+escape(display(e.date)):''}</span>
       ${warning?`<small>${warning}</small>`:''}</label>
       <div class="file">${icon('FileText')}${escape(file)}${entries[i].uncertain?' · OCR chưa rõ, cần đối chiếu':''}</div>
+      ${e.referenceSource?`<div class="file">Số công văn lấy từ ${escape(e.referenceSource)}</div>`:
+        e.missingNumber?`<p class="error missing-number">Thiếu số trước ${escape(e.missingNumber)}. Hãy nhập bản PDF đã đóng dấu hoặc điền số và ký hiệu bên dưới.</p>`:''}
       ${e.evidence?`<blockquote>${escape(e.evidence)}</blockquote>`:''}
       <fieldset>${basics(e)}</fieldset></article>`
   }).join('')
@@ -597,6 +599,8 @@ function review(entries,errors,scans,legacy=false){
       const value=name=>articles[i].querySelector('[name='+name+']').value
       line.querySelector('span').textContent=(value('date')?value('date'):'Thiếu ngày')+' · '+(value('time')||'Thiếu giờ')
       articles[i].querySelector('.review-when').textContent=value('date')&&value('time')?' · '+value('time')+' ngày '+value('date'):''
+      const hint=articles[i].querySelector('.missing-number')
+      if(hint)hint.hidden=!!value('reference').trim()
       line.classList.toggle('postponed',value('status')==='postponed')
       line.querySelector('strong').textContent=meetingTitle({title:value('title'),reference:value('reference')})||'Thiếu nội dung'
     }
@@ -657,6 +661,7 @@ async function importFiles(files){
       if(signal.aborted)return
     }
     reading.close()
+    pairLetterCopies(entries)
     review(entries,errors,scans)
   }finally{
     reading.close()

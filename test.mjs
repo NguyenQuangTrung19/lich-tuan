@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import worker,{validWeek} from './share-worker.mjs'
 import {normalizeTime} from './time-field.js'
-import {normalizeScan} from './documents.js'
+import {normalizeScan,stampedNumber} from './documents.js'
 import {initializeCatalogs,toggleLine} from './catalogs.js'
 
 test('Danh mục mới nhận dữ liệu cũ một lần và không phục hồi mục đã xóa',()=>{
@@ -17,7 +17,7 @@ test('Danh mục mới nhận dữ liệu cũ một lần và không phục hồ
   assert.equal(toggleLine(data.events[0].guests,'Tổ 1'),'- Tổ 2')
   assert.equal(toggleLine('Tổ 1','Tổ 2'),'Tổ 1\nTổ 2')
 })
-import {add,getDate,letterReference,meetingTitle,statusText,monday,parseLetter,parseRow,period,similar,simpleTable,weekNumber} from './schedule.js'
+import {add,getDate,letterReference,meetingTitle,pairLetterCopies,statusText,monday,parseLetter,parseRow,period,similar,simpleTable,weekNumber} from './schedule.js'
 
 test('Sửa số 0 bị nhận dạng thành chữ O trong giờ và giữ nguyên tên riêng',()=>{
   const text='GIẦY MỜI\nHội nghị trực tuyển tại xã Hòa Hội\nThời gian: O8 giờ 3O phút,\nngày 22/12/2026'
@@ -153,4 +153,31 @@ test('Đọc số và ký hiệu của văn bản đang nhập, bỏ qua các v�
   assert.equal(row.title,e.title)
   assert.equal(simpleTable([['Ngày','Giờ họp','Nội dung','Số công văn'],
     ['23/12/2026','8g00','Họp tháng','13-CV/ĐU']])[0].reference,'13-CV/ĐU')
+})
+
+test('PDF ký số lấy chữ số trong ô số công văn, không lấy ngày hoặc ô ký khác',()=>{
+  const ops={beginAnnotation:1,showText:2,endAnnotation:3}
+  const items=[{x:50,y:700,width:14,text:'Số'},{x:92,y:700,width:70,text:'-CV/ĐU'}]
+  const annotation=(x,y,n)=>[[null,[x,y,x+32,y+17]],[[...n].map(unicode=>({unicode}))],[]]
+  const read=(...fields)=>stampedNumber({fnArray:fields.flatMap(()=>[1,2,3]),argsArray:fields.flat()},ops,items,'-CV/ĐU')
+  const date=annotation(410,699,'21')
+  const elsewhere=annotation(64,570,'2026')
+  const stamp=annotation(64,699,'0123')
+  assert.equal(read(date,elsewhere),'')
+  assert.equal(read(date,stamp,elsewhere),'0123-CV/ĐU')
+  assert.equal(read(stamp,annotation(64,699,'124')),'')
+  const [e]=parseLetter('Số 012FCV/ĐU\nHọp giao ban\nThời gian: 8g00 ngày 02/03/2027',read(stamp))
+  assert.equal(e.reference,'0123-CV/ĐU')
+})
+
+test('Ghép bản thiếu số với đúng bản có số trong cùng lượt nhập',()=>{
+  const copy=(number,file='ban.pdf')=>({file,event:parseLetter('Số '+number+'-CV/ĐU\nHọp giao ban\nThời gian: 8g00 ngày 02/03/2027')[0]})
+  const draft=copy('','ban.docx')
+  const other=copy('57')
+  other.event.date='2027-03-03'
+  pairLetterCopies([draft,other,copy('15'),copy('16')])
+  assert.equal(draft.event.reference,'')
+  pairLetterCopies([draft,other,copy('15')])
+  assert.equal(draft.event.reference,'15-CV/ĐU')
+  assert.equal(draft.event.referenceSource,'ban.pdf')
 })
