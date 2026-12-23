@@ -89,7 +89,7 @@ export function setupCatalogs({data,save,icon,escape,modal}){
     current=null
   })
   modal.addEventListener('scroll',e=>{
-    if(!e.target.classList.contains('body') || !pop.matches(':popover-open'))return
+    if(!e.target.matches('.body,.review-form') || !pop.matches(':popover-open'))return
     const bounds=e.target.getBoundingClientRect()
     const anchor=current.getBoundingClientRect()
     if(anchor.bottom<bounds.top || anchor.top>bounds.bottom)dismiss()

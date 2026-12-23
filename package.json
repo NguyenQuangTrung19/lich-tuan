@@ -6,7 +6,7 @@
     "test": "node --test test.mjs",
     "build": "node build.mjs",
     "package": "node build.mjs --package",
-    "test:browser": "node browser-test.mjs && node catalog-test.mjs"
+    "test:browser": "node browser-test.mjs && node catalog-test.mjs && node layout-test.mjs"
   },
   "type": "module",
   "dependencies": {

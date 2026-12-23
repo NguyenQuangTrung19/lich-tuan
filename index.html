@@ -9,77 +9,107 @@
 </head>
 <body>
 <header><div class="wrap flex">
-  <div class="logo"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
-    <rect width="40" height="40" rx="11" fill="#235fe5"/>
+  <div class="logo"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
+    <rect width="40" height="40" rx="11" fill="#007966"/>
     <g fill="none" stroke="white" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="9" y="10" width="22" height="22" rx="4"/><path d="M9 16h22M15 7v6M25 7v6M15 23l3.5 3.5L25 20"/>
+      <rect x="9" y="10" width="22" height="22" rx="4"/><path d="M9 16h22M15 7v6M25 7v6"/>
+      <path d="M15 23l3.5 3.5L25 20" stroke="#a2f5cd" stroke-width="2.8"/>
     </g></svg>Lịch tuần</div>
   <div class="unit">Đảng ủy xã Hòa Hội</div>
   <span class="push"></span>
-  <div id="saved"></div>
+  <div id="searchBox">
+    <button id="search" class="icon" aria-label="Tìm trong tuần" title="Tìm trong tuần (/)"><i data-icon="Search"></i></button>
+    <input id="query" type="search" autocomplete="off" aria-label="Tìm trong tuần" placeholder="Tìm trong tuần…">
+    <kbd>/</kbd>
+    <button id="closeSearch" class="icon" aria-label="Đóng tìm kiếm"><i data-icon="X"></i></button>
+  </div>
   <button id="catalogs" class="quiet" aria-label="Quản lý danh mục"><i data-icon="ListChecks"></i><span>Danh mục</span></button>
-  <button id="help" class="quiet"><i data-icon="CircleQuestionMark"></i><span>Hướng dẫn</span></button>
+  <button id="help" class="quiet" aria-label="Hướng dẫn"><i data-icon="CircleQuestionMark"></i><span>Hướng dẫn</span></button>
 </div></header>
 <main class="wrap">
-  <div class="flex heading">
-    <div><h1>Lịch công tác <span id="week"></span></h1><p>Thường trực Đảng ủy xã Hòa Hội</p></div>
+  <div class="toolbar flex">
+    <div class="navigation flex">
+      <div class="arrows flex">
+        <button id="prev" aria-label="Tuần trước" title="Tuần trước"><i data-icon="ChevronLeft"></i></button>
+        <button id="next" aria-label="Tuần sau" title="Tuần sau"><i data-icon="ChevronRight"></i></button>
+      </div>
+      <h1><button id="chooseDate" popovertarget="picker" title="Chọn ngày trên lịch tháng"><span id="week"></span><span id="range"></span><i data-icon="ChevronDown"></i></button></h1>
+      <button id="today">Hôm nay</button>
+    </div>
     <span class="push"></span>
-    <button id="create"><i data-icon="Plus"></i>Thêm lịch</button>
-    <button id="export" class="primary"><i data-icon="Download"></i>Xuất lịch</button>
+    <div class="actions flex">
+      <div class="import flex">
+        <button id="drop" title="Nhập Word, PDF hoặc PDF scan"><i data-icon="FileUp"></i>Nhập tệp</button>
+        <button id="ocrOptions" popovertarget="ocrMenu" title="Tùy chọn OCR" aria-label="Tùy chọn OCR"><i data-icon="ChevronDown"></i></button>
+      </div>
+      <input type="file" accept=".docx,.pdf" id="files" multiple hidden>
+      <button id="create"><i data-icon="Plus"></i>Thêm lịch</button>
+      <button id="export" class="primary"><i data-icon="Download"></i>Xuất <span>Word</span></button>
+      <button id="more" class="icon" aria-label="Tùy chọn tuần" title="Tùy chọn tuần"><i data-icon="Ellipsis"></i></button>
+    </div>
   </div>
-  <div class="layout">
-    <aside>
-      <div class="panel month">
-        <div class="flex"><h2 id="month"></h2><span class="push"></span>
-          <button class="icon" id="backMonth" aria-label="Tháng trước"><i data-icon="ChevronLeft"></i></button>
-          <button class="icon" id="nextMonth" aria-label="Tháng sau"><i data-icon="ChevronRight"></i></button>
-        </div>
-        <div id="dates"></div>
+  <section class="agenda" aria-label="Lịch công tác">
+    <div class="viewbar flex">
+      <div id="views" class="flex" role="group" aria-label="Chế độ xem">
+        <button id="gridView" title="Bảng tuần thu gọn"><i data-icon="Table2"></i><span>Bảng tuần</span></button>
+        <button id="fullView" title="Danh sách đầy đủ"><i data-icon="Rows3"></i><span>Danh sách</span></button>
       </div>
-      <div class="panel upload">
-        <h2>Nhập văn bản</h2>
-        <button id="drop">
-          <svg width="100" height="69" viewBox="0 0 100 69" aria-hidden="true">
-            <ellipse cx="50" cy="60" rx="42" ry="5" fill="#dfebff"/>
-            <g transform="rotate(12 65 35)">
-              <path d="M50 11h25l9 9v35a3 3 0 0 1-3 3H50a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3" fill="white" stroke="#ffb1ac"/>
-              <path d="M75 11v9h9" fill="#ffc8c6"/>
-              <path d="M55 26h20M55 31h18" stroke="#f4c3c4" stroke-width="2"/>
-              <rect x="57" y="37" width="30" height="15" rx="3" fill="#e6494d"/>
-              <text x="72" y="48" fill="white" font-size="10" font-weight="800" text-anchor="middle">PDF</text>
-            </g>
-            <g transform="rotate(-10 37 33)">
-              <path d="M23 5h26l11 11v39a3 3 0 0 1-3 3H23a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3" fill="white" stroke="#8fbaff"/>
-              <path d="M49 5v11h11" fill="#9bc2ff"/>
-              <path d="M28 22h23M28 28h23M28 34h21M28 40h23M28 46h15" stroke="#78aaff" stroke-width="2.4"/>
-              <rect x="10" y="25" width="26" height="26" rx="4" fill="#2163da"/>
-              <text x="23" y="44" fill="white" font-size="17" font-weight="800" text-anchor="middle">W</text>
-            </g>
-          </svg>
-          <strong>Kéo thả tệp vào đây</strong>
-          <small>Word, PDF và PDF scan · Tối đa 30 MB</small>
-          <span class="choose"><i data-icon="Upload"></i>Chọn tệp</span>
-        </button>
-        <label class="scan-option"><input type="checkbox" id="forceOCR">Luôn dùng OCR cho PDF</label>
-        <input type="file" accept=".docx,.pdf" id="files" multiple hidden>
-      </div>
-    </aside>
-    <section class="panel agenda">
-      <div class="toolbar flex">
-        <div class="arrows flex">
-          <button id="prev" aria-label="Tuần trước"><i data-icon="ChevronLeft"></i></button>
-          <button id="next" aria-label="Tuần sau"><i data-icon="ChevronRight"></i></button>
-        </div>
-        <h2 id="range"></h2>
-        <button id="today">Hôm nay</button><span class="push"></span>
-        <button id="search" class="icon" aria-label="Tìm trong tuần"><i data-icon="Search"></i></button>
-        <button id="more" class="icon" aria-label="Tùy chọn tuần"><i data-icon="Ellipsis"></i></button>
-      </div>
-      <div id="searchBox" hidden><input id="query" type="search" aria-label="Tìm kiếm" placeholder="Tìm nội dung, địa điểm hoặc người tham dự…"></div>
-      <div id="list"></div>
-    </section>
-  </div>
+      <span id="total" aria-live="polite"></span><span class="push"></span>
+      <nav id="days" aria-label="Lọc theo ngày"></nav>
+    </div>
+    <div id="list" aria-label="Các cuộc họp"></div>
+  </section>
+  <footer class="flex"><span id="tip"></span><span class="push"></span><span id="saved"></span></footer>
 </main>
+<div id="picker" popover>
+  <div class="flex"><h2 id="month"></h2><span class="push"></span>
+    <button class="icon" id="backMonth" aria-label="Tháng trước"><i data-icon="ChevronLeft"></i></button>
+    <button class="icon" id="nextMonth" aria-label="Tháng sau"><i data-icon="ChevronRight"></i></button>
+  </div>
+  <div id="dates"></div>
+</div>
+<div id="ocrMenu" popover>
+  <h3>Nhập Word và PDF</h3>
+  <p>Tối đa 30 MB mỗi tệp. Trang scan được nhận dạng chữ tự động.</p>
+  <label class="scan-option"><input type="checkbox" id="forceOCR">Luôn dùng OCR cho PDF</label>
+</div>
+<div id="preview" role="tooltip" hidden></div>
+<template id="art">
+<svg viewBox="0 0 310 172" width="290" height="161" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="cover" x1="0" y1="0" x2=".9" y2=".9"><stop stop-color="#19AD92"/><stop offset="1" stop-color="#00796b"/></linearGradient>
+    <filter id="paperShadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#31595a" flood-opacity=".14"/></filter>
+  </defs>
+  <path fill="#e7f6f0" d="M60 132C24 98 64 66 97 55c19-6 29-41 75-38 53 3 42 37 78 52 32 13 28 51 4 66-41 27-162 25-194-3"/>
+  <ellipse cx="154" cy="146" rx="111" ry="7" fill="#dbeee8"/>
+  <path stroke="#8bc2b5" stroke-dasharray="3 4" stroke-linecap="round" stroke-width="1.8" d="M89 127C24 112 29 57 57 68s-2 35-20 16M203 57q48-39 79 10"/>
+  <g stroke="#50b499" stroke-linecap="round" stroke-width="2.6"><path d="M65 36v12m-6-6h12m186 51v10m-5-5h10"/></g>
+  <path d="M238 21q1 8 8 9-7 2-8 9-2-7-9-9 7-1 9-9" fill="#edb73c"/>
+  <g transform="rotate(-14 93 99)" filter="url(#paperShadow)">
+    <rect x="61" y="57" width="66" height="80" rx="7" fill="#fff" stroke="#c2d9ee"/>
+    <path stroke="#a2bee4" stroke-width="4" stroke-linecap="round" d="M73 72h36M73 82h29M73 92h34M73 102h31"/>
+    <rect x="48" y="91" width="34" height="32" rx="6" fill="#3878d8"/>
+    <path d="m55 100 5 14 5-13 5 13 5-14" stroke="white" stroke-width="3.5" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(5 156 86)" filter="url(#paperShadow)">
+    <rect x="94" y="33" width="130" height="109" rx="12" fill="#b4d5cc"/>
+    <rect x="94" y="29" width="130" height="108" rx="12" fill="white" stroke="#b1dacf"/>
+    <path d="M94 41Q94 29 106 29h106q12 0 12 12v21H94Z" fill="url(#cover)"/>
+    <path d="M119 24v15m39-15v15m39-15v15" stroke="#154a4c" stroke-linecap="round" stroke-width="7"/>
+    <path d="M119 24v12m39-12v12m39-12v12" stroke="#92c8c0" stroke-linecap="round" stroke-width="3.5"/>
+    <path stroke="#dcece8" stroke-linecap="round" stroke-width="11" stroke-dasharray="4 19" d="M111 78h96M111 98h96M111 118h96"/>
+    <rect x="150" y="87" width="22" height="21" rx="5" fill="#11a888"/>
+    <path d="m155 97 4 4 8-8" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
+  </g>
+  <g filter="url(#paperShadow)">
+    <circle cx="219" cy="117" r="32" fill="#ffbd55"/>
+    <circle cx="219" cy="117" r="26" fill="#fffcf4"/>
+    <path stroke="#62432c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M219 100v17l12 7"/>
+    <circle cx="219" cy="117" r="3" fill="#d88622"/>
+  </g>
+  <circle cx="85" cy="23" r="3" fill="#79acdf"/><circle cx="280" cy="114" r="3" fill="#ffbd55"/>
+</svg>
+</template>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog>
 <dialog id="catalogManager" aria-labelledby="catalogTitle"></dialog>
 <dialog id="reading" aria-labelledby="readingTitle">

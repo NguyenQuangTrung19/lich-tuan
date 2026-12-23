@@ -8,15 +8,16 @@
 
 Mở đường dẫn trên bằng Edge hoặc Chrome. Tệp Word, PDF và ảnh quét được xử lý trong trình duyệt. Trang web dùng chung một địa chỉ công khai, còn lịch và danh mục lưu riêng trên từng trình duyệt. Dữ liệu không tự đồng bộ giữa các thiết bị.
 
-Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần ra Word ở bản cũ rồi bấm **Chọn tệp** trên web để nhập lại. Cách này chuyển các cuộc họp và phân công đã ghi trong lịch. Danh mục tùy chỉnh cần được tạo riêng trên web.
+Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần ra Word ở bản cũ rồi bấm **Nhập tệp** trên web để nhập lại. Cách này chuyển các cuộc họp và phân công đã ghi trong lịch. Danh mục tùy chỉnh cần được tạo riêng trên web.
 
 ## Dùng ngoại tuyến và lập lịch
 
 1. [Tải bản trống (.zip)](https://github.com/NguyenQuangTrung19/lich-tuan/raw/refs/heads/main/LichTuan.zip), giải nén và mở `LichTuan.html` bằng Microsoft Edge hoặc Chrome bản mới. Không cần cài đặt hay đăng nhập.
-2. Bấm **Chọn tệp** hoặc kéo thả một hay nhiều văn bản Word `.docx` hoặc PDF, tối đa 30 MB mỗi tệp. Lưu lại Word `.doc` thành `.docx` trước khi nhập. Ứng dụng tự nhận dạng chữ tiếng Việt (OCR) trên các trang PDF scan, kể cả khi cùng tệp có trang chứa chữ chọn được.
-3. Đối chiếu từng mục với văn bản gốc. Đánh dấu những mục muốn thêm, sửa tiêu đề, ngày, giờ bắt đầu, địa điểm rồi bấm **Thêm vào lịch**. Mốc chuẩn bị và nội dung tương tự cùng giờ được bỏ chọn sẵn. Khi nhập nhiều tuần, trang mở tuần của mục đầu tiên đã chọn.
-4. Chọn ngày trên lịch tháng để lọc và bấm **Xem cả tuần** để bỏ lọc. Dùng hai mũi tên để chuyển tuần. Bấm một dòng để cập nhật chủ trì, thành phần, chuẩn bị, phân công văn phòng hoặc xóa. Dùng **Thêm lịch** khi cần nhập thủ công.
-5. Bấm **Xuất lịch**, kiểm tra số tuần, ngày lập và người ký. **Tải Word** xuất cả tuần đang chọn, kể cả các mục tạm ẩn khi tìm kiếm. Mẫu A4 ngang có 9 cột, giữ sẵn phần nơi nhận và chức danh Phó Chánh Văn phòng. Kiểm tra lại trước khi phát hành. Muốn có PDF, mở kết quả trong Word rồi chọn lưu dưới dạng PDF.
+2. Bấm **Nhập tệp** hoặc kéo thả một hay nhiều văn bản Word `.docx` hoặc PDF, tối đa 30 MB mỗi tệp. Lưu lại Word `.doc` thành `.docx` trước khi nhập. Ứng dụng tự nhận dạng chữ tiếng Việt (OCR) trên các trang PDF scan, kể cả khi cùng tệp có trang chứa chữ chọn được.
+3. Chọn từng dòng trong danh sách hoặc dùng hai mũi tên để đối chiếu từng mục với văn bản gốc. Đánh dấu những mục muốn thêm, sửa tiêu đề, ngày, giờ bắt đầu, địa điểm rồi bấm **Thêm vào lịch**. Mốc chuẩn bị và nội dung tương tự cùng giờ được bỏ chọn sẵn. Khi nhập nhiều tuần, trang mở tuần của mục đầu tiên đã chọn.
+4. Dùng **Bảng tuần** để xem theo buổi hoặc **Danh sách** để đọc đầy đủ tiêu đề và địa điểm. Trên điện thoại, chế độ **Gọn** giới hạn tiêu đề ở hai dòng. Bấm một ngày để lọc, bấm **Cả tuần** để bỏ lọc. Dùng hai mũi tên để chuyển tuần hoặc bấm số tuần để mở lịch tháng. Nhấn `/` để tìm trong tuần, có thể gõ không dấu.
+5. Bấm một cuộc họp để sửa, phân công hoặc xóa. Dùng **Thêm lịch** để nhập thủ công. Dấu **+** trong ô của bảng tuần điền sẵn ngày và giờ gợi ý theo buổi (08:00, 14:00 hoặc 19:00). Có thể sửa giờ trước khi lưu.
+6. Bấm **Xuất Word**, kiểm tra số tuần, ngày lập và người ký. **Tải Word** xuất cả tuần đang chọn, kể cả các mục tạm ẩn khi tìm kiếm. Mẫu A4 ngang có 9 cột, giữ sẵn phần nơi nhận và chức danh Phó Chánh Văn phòng. Kiểm tra lại trước khi phát hành. Muốn có PDF, mở kết quả trong Word rồi chọn lưu dưới dạng PDF.
 
 Ứng dụng nhận dạng theo mẫu câu tiếng Việt. Với khoảng giờ, bảng lấy giờ bắt đầu. Tuần bắt đầu từ thứ Hai, số tuần tính từ thứ Hai đầu tiên của năm và có thể chỉnh qua nút ba chấm. PDF dạng bảng phù hợp nhất khi có khung kẻ rõ như mẫu 9 cột. Bản Word gốc giữ cấu trúc các cột tốt nhất. Luôn đối chiếu khi văn bản xuống dòng, có nhiều mốc thời gian hoặc bố cục khác mẫu.
 
@@ -29,7 +30,7 @@ Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần
 
 ### Nhập giấy mời và công văn scan
 
-- Để mặc định khi nhập. Nếu PDF có lớp chữ bị lỗi hoặc bỏ sót nội dung, đánh dấu **Luôn dùng OCR cho PDF** và chọn lại tệp. Bỏ dấu tích khi quay về chế độ tự động.
+- Để mặc định khi nhập. Nếu PDF có lớp chữ bị lỗi hoặc bỏ sót nội dung, bấm mũi tên cạnh **Nhập tệp**, đánh dấu **Luôn dùng OCR cho PDF** và chọn lại tệp. Bỏ dấu tích khi quay về chế độ tự động.
 - Theo dõi số trang trên thanh tiến trình. **Hủy nhập** dừng cả đợt trước khi ghi vào lịch. Đọc ảnh mất nhiều thời gian hơn đọc văn bản.
 - Mở **Văn bản OCR** để xem phần chữ máy đọc được theo từng trang. Kiểm tra tiêu đề, ngày, giờ và tên riêng với bản gốc. Với mục báo OCR chưa rõ, hãy đánh dấu và sửa thông tin trước khi thêm.
 - Dùng bản quét đúng chiều, rõ chữ, tốt nhất khoảng 200–300 dpi. Bản mờ, chữ viết tay, dấu mộc che nội dung và bảng nhiều cột có thể bị nhận sai. Với lịch dạng bảng, ưu tiên bản Word.
