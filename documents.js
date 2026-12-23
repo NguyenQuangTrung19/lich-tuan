@@ -27,10 +27,13 @@ function readWord(bytes) {
       rows.push(...simpleTable(lines))
       continue
     }
-    let date=''
+    let date='',session=''
     for(const row of lines.slice(header+1)) {
-      date=getDate(row[0]||'') || date
-      const event=parseRow(row,date)
+      const day=getDate(row[0]||'')
+      if(day&&day!==date)session=''
+      date=day||date
+      session=plain(row[1]||'')||session
+      const event=parseRow(row,date,session)
       if(event)rows.push(event)
     }
   }
@@ -94,8 +97,12 @@ async function readGrid(page,items,state) {
     const startsDay=y=>rule(cols[0]+5,y,1,0,cols[1]-cols[0]-10)>(cols[1]-cols[0])*.72
     const first=rows.slice(0,i+1).findLast(startsDay) ?? rows[0]
     const last=rows.slice(i+1).find(startsDay) ?? rows.at(-1)
-    state.date=getDate(field(0,first,last)) || state.date
-    result.push(parseRow(Array.from({length:9},(_,c)=>plain(field(c,top,bottom))),state.date))
+    const day=getDate(field(0,first,last))
+    if(day&&day!==state.date)state.session=''
+    state.date=day||state.date
+    const cells=Array.from({length:9},(_,c)=>plain(field(c,top,bottom)))
+    state.session=cells[1]||state.session
+    result.push(parseRow(cells,state.date,state.session))
   }
   return result
 }

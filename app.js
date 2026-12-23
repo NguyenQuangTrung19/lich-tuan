@@ -2,11 +2,12 @@ import {createElement, CircleCheck, CircleQuestionMark, Plus, Download, ChevronL
 import {add,display,getDate,iso,local,monday,order,period,plain,similar,weekdays,weekNumber} from './schedule.js'
 import {extract,exportWeek} from './documents.js'
 import {setupCatalogs} from './catalogs.js'
+import {normalizeTime,setupTimes} from './time-field.js'
 import {setupAdmin} from './admin.js'
-import {LogOut,Globe,RefreshCw,ChevronDown,ListChecks,Table2,Rows3,FileUp} from 'lucide'
+import {Clock,LogOut,Globe,RefreshCw,ChevronDown,ListChecks,Table2,Rows3,FileUp} from 'lucide'
 
 const $=s=>document.querySelector(s)
-const icons={LogOut,Globe,RefreshCw,Table2,Rows3,FileUp,ChevronDown,ListChecks,CircleCheck,CircleQuestionMark,Plus,Download,ChevronLeft,ChevronRight,Upload,Search,Ellipsis,X,MapPin,Pencil,Trash2,CalendarDays,TriangleAlert,FileText,Check,Sun,Sunset,Moon,CalendarPlus,LockKeyhole}
+const icons={Clock,LogOut,Globe,RefreshCw,Table2,Rows3,FileUp,ChevronDown,ListChecks,CircleCheck,CircleQuestionMark,Plus,Download,ChevronLeft,ChevronRight,Upload,Search,Ellipsis,X,MapPin,Pencil,Trash2,CalendarDays,TriangleAlert,FileText,Check,Sun,Sunset,Moon,CalendarPlus,LockKeyhole}
 const icon=name=>createElement(icons[name],{width:18,height:18,'stroke-width':1.8,'aria-hidden':true}).outerHTML
 for(const i of document.querySelectorAll('[data-icon]')) i.outerHTML=icon(i.dataset.icon)
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -309,6 +310,7 @@ list.onclick=e=>{
   if(b.dataset.action==='clear')changeWeek(start)
 }
 const modal=$('#modal')
+const prepareTimes=setupTimes(modal)
 const catalogs=setupCatalogs({data,save,icon,escape,modal,sync:editing?change=>admin.updateCatalog(change):null})
 const {choice}=catalogs
 const close=()=>modal.close()
@@ -325,6 +327,7 @@ function dialog(title,content,submit,action,extra='',wide=false){
     e.preventDefault()
     const form=new FormData(e.target)
     if(!wide)for(const input of modal.querySelectorAll('.vn-date'))form.set(input.name,getDate(input.value))
+    if(!wide&&form.has('time'))form.set('time',normalizeTime(form.get('time')))
     if(action)action(form)
     else close()
   }
@@ -347,10 +350,15 @@ function dialog(title,content,submit,action,extra='',wide=false){
     input.parentElement.querySelector('button').onclick=()=>picker.showPicker()
     check()
   }
+  prepareTimes()
   if(!modal.open)modal.showModal()
   $('.body').scrollTop=0
 }
 function field(key,label,value='',type='text',required=false){
+  if(type==='time')return `<label>${label}<span class="date-box">
+    <input class="time24" name="${key}" type="text" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off" value="${escape(value)}" required title="00:00 – 23:59">
+    <button type="button" class="icon" aria-expanded="false" aria-label="Chọn giờ và phút" title="Chọn giờ và phút">${icon('Clock')}</button>
+    </span></label>`
   if(type==='date')return `<label>${label}<span class="date-box">
     <input class="vn-date" name="${key}" type="text" maxlength="10" placeholder="dd/mm/yyyy" autocomplete="off" value="${escape(display(value))}" ${required?'required':''}>
     <input type="date" tabindex="-1" aria-hidden="true" min="1900-01-01" max="9999-12-31">
@@ -452,7 +460,7 @@ $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instruc
   ${web?'<h3>Lịch công khai</h3><p>Mọi người đều xem được lịch đã công bố. Chọn Soạn lịch và đăng nhập quản trị. Khi bấm Lưu, xác nhận nhập hoặc xóa, thay đổi được áp dụng cho mọi người. Chọn Lịch cũ để duyệt bản nháp đã lưu trên máy trước đây. Tệp nguồn chỉ được đọc trên máy.</p>':''}
   <h3>1. Chọn tệp</h3><p>Thả công văn, giấy mời Word (.docx) hoặc PDF vào trang. Với PDF scan, ứng dụng tự nhận dạng chữ tiếng Việt ngay trên máy. Nếu PDF có lớp chữ bị lỗi, bấm mũi tên cạnh Nhập tệp, chọn “Luôn dùng OCR cho PDF” rồi nhập lại. Nên dùng bản quét rõ, đúng chiều. Với bảng lịch 9 cột, ưu tiên nhập Word.</p>
   <h3>2. Kiểm tra thông tin</h3><p>Đối chiếu tiêu đề, ngày và giờ với văn bản gốc. Phần mềm nhận dạng theo mẫu câu nên có thể bỏ sót hoặc đọc nhầm. Chọn từng mục trong danh sách để xem và sửa. Đánh dấu các mục muốn nhập. Mốc chuẩn bị và mục nghi trùng được bỏ chọn sẵn.</p>
-  <h3>3. Hoàn thiện lịch</h3><p>Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
+  <h3>3. Hoàn thiện lịch</h3><p>Nhập giờ từ 00:00 đến 23:59 hoặc bấm biểu tượng đồng hồ. Ví dụ, 2 giờ chiều nhập 14:00 hoặc 1400. Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
   <p>Bấm mũi tên bên phải mỗi ô để chọn từ danh sách hoặc gõ trực tiếp. Mở Phân công và thành phần tham dự để chọn người, đơn vị. Với ô nhiều dòng, bấm lại để bỏ chọn. Vào Danh mục để thêm, sửa hoặc xóa lựa chọn cho các lần sau.</p>
   <h3>4. Xuất Word</h3><p>Chọn Xuất Word để tải bảng cả tuần. Để tạo PDF, mở kết quả bằng Word rồi chọn Lưu dưới dạng PDF.</p>
   <div class="summary">${icon('LockKeyhole')}<p>${web?'Lịch đã lưu là lịch công khai. Hãy đăng xuất khi dùng xong trên máy chung. Sáu danh mục được đồng bộ giữa các máy đã đăng nhập quản trị.':'Dữ liệu lưu trên máy này. Hãy xuất Word trước khi chuyển máy.'}${seed.length?' Bản nội bộ chứa sẵn lịch mẫu, chỉ dùng trong cơ quan.':''}</p></div></div>`,'Đã hiểu')
@@ -473,7 +481,7 @@ function review(entries,errors,scans,legacy=false){
       <button type="button" data-item="${i}"><span>${e.date?escape(display(e.date)):'Thiếu ngày'} · ${escape(e.time||'Thiếu giờ')}</span>
       ${info?`<small>${escape(info)}</small>`:''}<strong>${escape(e.title||'Thiếu nội dung')}</strong></button></div>`)
     return `<article hidden>
-      <label class="check"><input type="checkbox" ${select?'checked':''}>${i+1}. ${escape(e.note||'Lịch công tác')}${e.date&&e.time?' · '+escape(e.time)+' ngày '+escape(display(e.date)):''}
+      <label class="check"><input type="checkbox" ${select?'checked':''}>${i+1}. ${escape(e.note||'Lịch công tác')}<span class="review-when">${e.date&&e.time?' · '+escape(e.time)+' ngày '+escape(display(e.date)):''}</span>
       ${warning?`<small>${warning}</small>`:''}</label>
       <div class="file">${icon('FileText')}${escape(file)}${entries[i].uncertain?' · OCR chưa rõ, cần đối chiếu':''}</div>
       ${e.evidence?`<blockquote>${escape(e.evidence)}</blockquote>`:''}
@@ -507,7 +515,7 @@ function review(entries,errors,scans,legacy=false){
           return
         }
         const event={}
-        for(const t of card.querySelectorAll('[name]'))event[t.name]=t.name==='date'?getDate(t.value):t.value.trim()
+        for(const t of card.querySelectorAll('[name]'))event[t.name]=t.name==='date'?getDate(t.value):t.name==='time'?normalizeTime(t.value):t.value.trim()
         if(legacy)selectedIds.push(entries[i].event.id)
         pending.push({...event,id:crypto.randomUUID()})
       }
@@ -557,6 +565,7 @@ function review(entries,errors,scans,legacy=false){
     articles[i].oninput=()=>{
       const value=name=>articles[i].querySelector('[name='+name+']').value
       line.querySelector('span').textContent=(value('date')?value('date'):'Thiếu ngày')+' · '+(value('time')||'Thiếu giờ')
+      articles[i].querySelector('.review-when').textContent=value('date')&&value('time')?' · '+value('time')+' ngày '+value('date'):''
       line.querySelector('strong').textContent=value('title')||'Thiếu nội dung'
     }
   })
@@ -649,7 +658,7 @@ let initial=true
 const requested=new URLSearchParams(location.search).get('tuan')
 const fixedWeek=/^\d{4}-\d\d-\d\d$/.test(requested)&&getDate(display(requested))===requested&&monday(requested)===requested
 const publicURL=date=>location.origin+location.pathname+(date?'?tuan='+date:'')
-const asTime=ms=>new Date(ms).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})
+const asTime=ms=>new Date(ms).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Ho_Chi_Minh'})
 const asDate=ms=>new Date(ms).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'})
 async function request(path,options={}){
   const response=await fetch(api+'/'+path,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),...options})

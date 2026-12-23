@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import worker,{validWeek} from './share-worker.mjs'
+import {normalizeTime} from './time-field.js'
 import {normalizeScan} from './documents.js'
 import {initializeCatalogs,toggleLine} from './catalogs.js'
 
@@ -107,4 +108,28 @@ test('Khách có thể xem, không được phép đăng hoặc gỡ lịch',asy
   const response=await worker.fetch(new Request('https://example.org/weeks'),{DB:{prepare:()=>({all:()=>({results:[]})})}})
   assert.equal(response.status,200)
   assert.deepEqual(await response.json(),[])
+})
+test('Nhập và hiển thị giờ 24 tiếng từ 00:00 đến 23:59',()=>{
+  for(let hour=0;hour<24;hour++)for(let minute=0;minute<60;minute++){
+    const time=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')
+    assert.equal(normalizeTime(time),time)
+    assert.equal(normalizeTime(time.replace(':','')),time)
+  }
+  for(const invalid of ['24:00','0060','14:75','-1','25','9:8','9999'])assert.equal(normalizeTime(invalid),'')
+  assert.equal(normalizeTime('14'),'14:00')
+  assert.equal(normalizeTime('2:00'),'02:00')
+})
+
+test('Đọc giờ chiều trong giấy mời và cột buổi của bảng lịch',()=>{
+  const samples={'2:00 PM':'14:00','2:00pm':'14:00','2 giờ chiều':'14:00','Chiều: 2h00':'14:00',
+    '2 giờ 15 phút buổi chiều':'14:15','2:00':'02:00','02:00 sáng':'02:00','12:00 AM':'00:00',
+    '12:00 PM':'12:00','14:00':'14:00','0g00':'00:00','11:59 PM':'23:59'}
+  for(const [input,time] of Object.entries(samples)){
+    assert.equal(parseLetter('Thời gian: '+input+' ngày 21/12/2026')[0].time,time,input)
+  }
+  const row=parseRow(['','Chiều','2:00. Họp giao ban'],'2026-12-21')
+  assert.equal(row.time,'14:00')
+  assert.equal(row.title,'Họp giao ban')
+  const table=simpleTable([['Ngày','Buổi','Giờ','Nội dung'],['21/12/2026','Chiều','02:00','Họp'],['','','3:15','Họp tiếp']])
+  assert.deepEqual(table.map(e=>e.time),['14:00','15:15'])
 })

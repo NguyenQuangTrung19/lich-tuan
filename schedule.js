@@ -26,18 +26,23 @@ export function getDate(s) {
   const date = [m[3],pad(m[2]),pad(m[1])].join('-')
   return iso(local(date))===date ? date : ''
 }
-const clockPattern = /(?<![\d/])([01]?\d|2[0-3])\s*(?:(?:giờ|[hg])\s*(?:([0-5]?\d)(?!\d)\s*(?:phút|p\b)?)?|:\s*([0-5]\d)(?!\d))(?![\p{L}\d])/giu
-function clock(match) {
-  let hour = Number(match[1])
-  if(hour<12 && /^\s*(?:chiều|tối)/i.test(match.input.slice(match.index+match[0].length))) hour+=12
+const clockPattern = /(?<![\d/])([01]?\d|2[0-3])\s*(?:(?:giờ|[hg])\s*(?:([0-5]?\d)(?!\d)\s*(?:phút|p\b)?)?|:\s*([0-5]\d)(?!\d))(?:\s*(?:buổi\s+)?(chiều|tối|sáng|trưa|[ap]\.?m\.?))?(?![\p{L}\d])/giu
+function clock(match,session='') {
+  let hour=Number(match[1])
+  const before=match.input.slice(0,match.index)
+  const prefix=before.match(/(?:^|[^\p{L}])(sáng|chiều|tối|trưa)\s*(?:ngày\s+\d{1,2}[/.-]\d{1,2}[/.-]\d{4})?\s*[,.:–-]?\s*(?:vào lúc|lúc|từ)?\s*$/iu)
+  const part=match[4]||prefix?.[1]||plain(session)
+  // Only convert a 12-hour value if the source specifies a period.
+  if(hour>=1&&hour<12&&/^(chiều|tối|p\.?m\.?)$/iu.test(part))hour+=12
+  if(hour===12&&/^(sáng|a\.?m\.?)$/iu.test(part))hour=0
   return pad(hour)+':'+pad(match[2]||match[3]||0)
 }
-export function parseRow(cells,date) {
+export function parseRow(cells,date,session=cells[1]||'') {
   const content = plain(cells[2]||'')
   if(!content) return null
   const m = [...content.matchAll(clockPattern)][0]
   const [, , ,chair,guests,prepare,place,lead,staff] = cells
-  return {date,time:m ? clock(m) : '',title:m ? content.replace(m[0],'').replace(/^\s*[.:\-–]?\s*/,'') : content,
+  return {date,time:m ? clock(m,session) : '',title:m ? content.replace(m[0],'').replace(/^\s*[.:\-–]?\s*/,'') : content,
     chair,guests,prepare,place,lead,staff}
 }
 
@@ -94,7 +99,7 @@ export function simpleTable(lines) {
     return {
       title:find(/^(?:nội dung|tên cuộc họp|hoạt động|chương trình|công việc|tiêu đề)/iu),
       date:find(/ngày|thời gian/iu), time:find(/^(?:giờ|thời gian)/iu),
-      place:find(/địa điểm|phòng họp/iu), chair:find(/chủ trì/iu), guests:find(/thành phần/iu)
+      session:find(/^buổi$/iu),place:find(/địa điểm|phòng họp/iu), chair:find(/chủ trì/iu), guests:find(/thành phần/iu)
     }
   }
   const index=lines.slice(0,3).findIndex(row=>{
@@ -104,16 +109,18 @@ export function simpleTable(lines) {
   if(index<0)return []
   const c=columns(lines[index])
   const result=[]
-  let date=''
+  let date='',session=''
   for(const row of lines.slice(index+1)) {
     const when=row[c.time]||''
     const dateText=row[c.date]||''
     if(dateText && c.date!==c.time)date=getDate(dateText)
     date=getDate(when)||date
+    if(dateText&&getDate(dateText))session=''
+    session=row[c.session]||session
     const match=[...when.matchAll(clockPattern)][0]
     const title=plain(row[c.title]||'')
     if(!title || !match)continue
-    result.push({title,date,time:clock(match),place:row[c.place],chair:row[c.chair],guests:row[c.guests],evidence:row.filter(Boolean).join(' · ')})
+    result.push({title,date,time:clock(match,session),place:row[c.place],chair:row[c.chair],guests:row[c.guests],evidence:row.filter(Boolean).join(' · ')})
   }
   return result
 }
