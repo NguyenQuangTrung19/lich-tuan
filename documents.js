@@ -1,5 +1,5 @@
 import {unzipSync,zipSync,strFromU8,strToU8} from 'fflate'
-import {createScanner,needsOCR} from './ocr.js'
+import {createScanner,ocrMode} from './ocr.js'
 import {repairNumbers} from './scan-numbers.js'
 import {headings,statusStyles,weekRows} from './week-output.js'
 import {getDate,letterhead,parseLetter,parseRow,plain,simpleTable} from './schedule.js'
@@ -197,7 +197,7 @@ export async function previewPDF(file,number,canvas,signal){
     return doc.numPages
   }finally{await task.destroy()}
 }
-async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false,handwriting=false,progress=()=>{},onScan=()=>{}}) {
+async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false,progress=()=>{},onScan=()=>{}}) {
   const task=await openPDF(bytes)
   const scanner=createScanner(signal)
   try {
@@ -213,26 +213,33 @@ async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false
       }))
       let text=textLines(items)
       const reference=await pdfReference(page,items,text,pdfEngine.OPS)
-      if(handwriting || forceOCR || await needsOCR(page,text,pdfEngine.OPS)){
-        progress(n,pdf.numPages,true,0)
-        const scan=await scanner.read(page,value=>progress(n,pdf.numPages,true,value),handwriting)
-        if(scan.text.trim()||handwriting){
-          const changed=new Set()
-          const alternative=normalizeScan(scan.second?.text||'',changed)
-          const primary=normalizeScan(scan.text,changed)
-          onScan({...scan,changed:[...changed],alternative,layer:handwriting?text:'',page:n})
-          text=primary.trim()?primary:alternative.trim()?alternative:text
-        }
-      } else if(/nội dung công tác/iu.test(plain(text)) && /chủ trì/iu.test(plain(text))) {
+      const grid=/nội dung công tác/iu.test(plain(text)) && /chủ trì/iu.test(plain(text))
+      const mode=forceOCR?'scan':grid?'grid':await ocrMode(page,text,pdfEngine.OPS)
+      if(mode==='grid'){
         const entries=await readGrid(page,items,state)
         if(!entries.length && /\d{1,2}[gh:]\d{2}/iu.test(text))
           throw Error('Không tách được các cột lịch PDF. Hãy nhập bảng Word gốc.')
         rows.push(...entries)
+      }else if(mode!=='text'){
+        progress(n,pdf.numPages,true,0)
+        const missingNumber=!reference&&/(?:^|\n)\s*số\s*[:：.]/iu.test(text)
+        const missingTime=/(?:thời gian|giờ|phút|ngày\s*\d)/iu.test(text)&&parseLetter(text).some(e=>!e.date||!e.time)
+        const onlyPen=mode==='verify'&&!missingNumber&&!missingTime
+        const scan=await scanner.read(page,value=>progress(n,pdf.numPages,true,value),onlyPen)
+        if(scan){
+          const changed=new Set()
+          const alternative=normalizeScan(scan.second?.text||'',changed)
+          const primary=normalizeScan(scan.text,changed)
+          // Preserve selectable text on mixed pages and compare both OCR readings with it.
+          const layer=mode==='verify'?primary:text
+          onScan({...scan,changed:[...changed],alternative,layer,page:n})
+          if(mode==='scan')text=primary.trim()?primary:alternative.trim()?alternative:text
+        }
       }
       pages.push({text,reference})
       page.cleanup()
     }
-    if(!handwriting&&!pages.some(p=>p.text.trim())) throw Error('Không nhận dạng được chữ trong PDF. Hãy kiểm tra chiều trang và độ rõ của bản quét.')
+    if(!pages.some(p=>p.text.trim())) throw Error('Không nhận dạng được chữ trong PDF. Hãy kiểm tra chiều trang và độ rõ của bản quét.')
     if(rows.length)return rows
     // Join continuations (e.g. a heading on page 1 and times on page 2),
     // but don't use the first invitation's heading for a new invitation.

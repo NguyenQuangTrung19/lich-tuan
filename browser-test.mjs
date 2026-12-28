@@ -94,6 +94,14 @@ try {
     line(450,['Thời gian: ','14',' giờ ','30',' phút, ngày ','15',' tháng ','03',' năm 2027.'])
   })
   const pen={...scan,name:'Pen.pdf',buffer:await doc.pdf({preferCSSPageSize:true})}
+  // A long selectable text layer must not hide blue digits in an image on the same page.
+  await doc.evaluate(()=>{
+    const layer=document.createElement('div')
+    layer.style='position:absolute;top:60%;left:10%;right:10%;font-size:13px'
+    layer.innerHTML='<p>Giấy mời họp giao ban tháng ba</p><p>Kính gửi các đơn vị. '+ 'Đề nghị các đơn vị chuẩn bị báo cáo và tham dự đúng thành phần. '.repeat(5)+'</p>'
+    document.body.append(layer)
+  })
+  const layered={...scan,name:'Layered.pdf',buffer:await doc.pdf({preferCSSPageSize:true})}
   await doc.close()
   await page.setInputFiles('#files',[
     {name:'Lich.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer:bytes},
@@ -225,9 +233,8 @@ try {
   await page.click('#stop')
   await page.waitForSelector('#drop:enabled')
   assert.equal(await page.locator('#modal[open]').count(),0)
-  await page.click('#ocrOptions')
-  await page.check('#handwriting')
-  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('#handwriting').count(),0)
+  assert.equal(await page.isChecked('#forceOCR'),false)
   await page.setInputFiles('#files',pen)
   await page.waitForSelector('article:visible .scan-check')
   assert.equal(await page.locator('.transcript pre').count(),2)
@@ -246,13 +253,17 @@ try {
   await page.click('.modalHead .cancel')
   await page.waitForSelector('.source-view',{state:'detached'})
   assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/Pen\.pdf|498-GM/)
-  await page.click('#ocrOptions')
-  await page.uncheck('#handwriting')
-  await page.keyboard.press('Escape')
+  await page.setInputFiles('#files',layered)
+  await page.waitForSelector('article:visible .scan-check')
+  assert.equal(await page.inputValue('article:visible [name=reference]'),'489-GM/ĐU')
+  assert.equal(await page.inputValue('article:visible [name=date]'),'15/03/2027')
+  assert.equal(await page.inputValue('article:visible [name=time]'),'14:30')
+  assert.equal(await page.locator('.review-line input:checked').count(),0)
+  await page.click('.modalHead .cancel')
   await page.setInputFiles('#files',[scan,mixed])
   await page.waitForSelector('#modal[open]')
-  assert.equal(await page.locator('.transcript pre').count(),2)
-  assert.match(await page.locator('.transcript h3').last().textContent(),/Mixed.pdf · Trang 2/)
+  assert.equal(await page.locator('.transcript pre').count(),4)
+  assert.match(await page.locator('.transcript').textContent(),/Mixed.pdf · Trang 2/)
   for(const box of await page.locator('article').all()){
     assert.equal(await box.locator('[name=title]').inputValue(),'Họp giao ban tháng ba')
     assert.equal(await box.locator('[name=reference]').inputValue(),'3861-CV/BNCTU')

@@ -26,10 +26,10 @@ export function repairNumbers(text,changed=new Set()){
 
 // Never transfer a number between separate invitations or infer a meeting
 // date from the issue date. Only supplement a single unambiguous event.
-export function checkScan(events,pages,handwriting){
+export function checkScan(events,pages){
   const warnings=new Set()
   if(!pages.length)return []
-  if(handwriting)warnings.add('Kiểm tra số công văn, ngày và giờ viết tay trên PDF gốc.')
+  if(pages.some(p=>p.penDetected))warnings.add('Kiểm tra số công văn, ngày và giờ viết tay trên PDF gốc.')
   for(const page of pages){
     if(page.confidence<65)warnings.add('Trang '+page.page+' có nhiều chữ khó đọc.')
     if(page.changed?.length)warnings.add('Máy đã sửa ký tự dễ nhầm ở mục '+page.changed.join(', ')+'.')
@@ -42,7 +42,7 @@ export function checkScan(events,pages,handwriting){
       }
     }
   }
-  if(!handwriting||events.length!==1||pages.length!==1)return [...warnings]
+  if(events.length!==1||pages.length!==1)return [...warnings]
   const event=events[0]
   const page=pages[0]
   const readings=[page.alternative,page.layer].filter(Boolean)

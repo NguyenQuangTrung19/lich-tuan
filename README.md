@@ -45,7 +45,7 @@ Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần
 
 ### Nhập giấy mời và công văn scan
 
-- Với số công văn, ngày hoặc giờ viết tay, bấm mũi tên cạnh **Nhập tệp**, chọn **PDF có số viết tay** trước khi mở tệp. Ứng dụng đọc hai lần, tăng tương phản và thử tách các chữ số bút xanh rời nhau. Lần đọc thứ hai mất thêm thời gian và có thể nhầm nét dính, chữ số bị gạch, bóng mờ hoặc dấu mộc. Bỏ chọn chế độ này khi quay lại tài liệu in.
+- Chọn **Nhập tệp** hoặc kéo thả PDF. Ứng dụng tự kiểm tra số công văn, ngày và giờ viết tay. Với trang quét, ứng dụng đọc hai lần, tăng tương phản và thử tách các chữ số bút xanh rời nhau. Lần đọc thứ hai mất thêm thời gian và có thể nhầm nét dính, chữ số bị gạch, bóng mờ hoặc dấu mộc.
 - Bấm **Xem PDF gốc**, chuyển trang, phóng to và đối chiếu các số. Nếu kết quả khác nhau, kiểm tra cảnh báo và cả hai phần **Văn bản OCR**. Khi chỉ có một trang và một cuộc họp, phần mềm có thể gợi ý bổ sung giá trị còn thiếu. Đánh dấu từng mục cần đối chiếu để sửa rồi lưu. **Chọn tất cả** bỏ qua các mục này. Tệp và ảnh xem trước chỉ được xử lý trên máy.
 - Để mặc định khi nhập. Nếu PDF có lớp chữ bị lỗi hoặc bỏ sót nội dung, bấm mũi tên cạnh **Nhập tệp**, đánh dấu **Luôn dùng OCR cho PDF** và chọn lại tệp. Bỏ dấu tích khi quay về chế độ tự động.
 - Theo dõi số trang trên thanh tiến trình. **Hủy nhập** dừng cả đợt trước khi ghi vào lịch. Đọc ảnh mất nhiều thời gian hơn đọc văn bản.

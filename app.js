@@ -537,7 +537,7 @@ $('#export').onclick=()=>{
 $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instructions">
   ${web?'<h3>Lịch công khai</h3><p>Mọi người đều xem được lịch đã công bố. Chọn Soạn lịch và đăng nhập quản trị. Khi bấm Lưu, xác nhận nhập hoặc xóa, thay đổi được áp dụng cho mọi người. Chọn Lịch cũ để duyệt bản nháp đã lưu trên máy trước đây. Tệp nguồn chỉ được đọc trên máy.</p>':''}
   <h3>1. Chọn tệp</h3><p>Chọn nhiều tệp cùng lúc bằng Ctrl hoặc Shift, hoặc kéo thả các tệp Word (.docx) và PDF vào trang. Với PDF scan, ứng dụng tự nhận dạng chữ tiếng Việt ngay trên máy. Nếu PDF có lớp chữ bị lỗi, bấm mũi tên cạnh Nhập tệp, chọn “Luôn dùng OCR cho PDF” rồi nhập lại. Nên dùng bản quét rõ, đúng chiều. Với bảng lịch 9 cột, ưu tiên nhập Word.</p>
-  <p>Nếu số công văn, ngày hoặc giờ được viết tay, bấm mũi tên cạnh Nhập tệp và chọn <b>PDF có số viết tay</b>. Phần mềm đọc hai lần và hỗ trợ tách chữ số viết bằng bút xanh. Nét dính, mờ hoặc bị dấu mộc che có thể bị đọc sai. Chọn <b>Xem PDF gốc</b> để phóng to và đối chiếu. Tích chọn từng mục cần nhập rồi sửa thông tin trước khi lưu.</p>
+  <p>Ứng dụng tự nhận diện số công văn, ngày và giờ viết tay trên PDF, kể cả số viết bằng bút xanh. Nét dính, mờ hoặc bị dấu mộc che có thể bị đọc sai. Với mục <b>Cần đối chiếu</b>, chọn <b>Xem PDF gốc</b> để phóng to và kiểm tra. Tích chọn mục cần nhập rồi sửa thông tin trước khi lưu.</p>
   <h3>2. Kiểm tra thông tin</h3><p>Đối chiếu tiêu đề, số công văn, ngày và giờ với văn bản gốc. Nếu Word chưa có số, hãy chọn bản PDF đã đóng dấu hoặc nhập cả hai tệp cùng lúc. Có thể điền hoặc sửa số và ký hiệu trước khi lưu. Phần mềm nhận dạng theo mẫu câu nên có thể bỏ sót hoặc đọc nhầm. Chọn từng mục trong danh sách để xem và sửa. Đánh dấu các mục muốn nhập. Khi khớp ngày, giờ và tiêu đề, mục Bổ sung số CV chỉ điền số còn thiếu vào lịch cũ. Các bản trùng không tạo thêm cuộc họp. Mốc chuẩn bị và mục chưa rõ được bỏ chọn sẵn.</p>
   <h3>3. Hoàn thiện lịch</h3><p>Nhập giờ từ 00:00 đến 23:59 hoặc bấm biểu tượng đồng hồ. Ví dụ, 2 giờ chiều nhập 14:00 hoặc 1400. Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
   <p>Lịch mặc định là <b>Sắp diễn ra</b>, tự chuyển sang <b>Đang diễn ra</b> khi đến giờ họp và <b>Đã diễn ra</b> lúc 00:00 ngày hôm sau theo giờ Việt Nam. Hội nghị cả ngày không ghi giờ khai mạc bắt đầu lúc 00:00 ngày họp. Nếu chọn <b>Tạm hoãn</b>, lịch giữ nguyên cho đến khi bạn bỏ hoãn và lưu.</p>
@@ -775,7 +775,6 @@ async function importFiles(files){
   const cancel=()=>{controller.abort();reading.close()}
   $('#stop').onclick=reading.oncancel=cancel
   const forceOCR=$('#forceOCR').checked
-  const handwriting=$('#handwriting').checked
   reading.showModal()
   try{
     for(const [index,file] of files.entries()){
@@ -785,7 +784,7 @@ async function importFiles(files){
       const pages=[]
       try{
         const events=await extract(file,{
-          signal,forceOCR,handwriting,onScan:s=>pages.push({...s,file:file.name}),
+          signal,forceOCR,onScan:s=>pages.push({...s,file:file.name}),
           progress:(n,total,ocr,percent)=>{
             $('#status').textContent=(files.length>1?'Tệp '+(index+1)+'/'+files.length+' · ':'')+(ocr?'Nhận dạng chữ tiếng Việt':'Đọc PDF')+' · Trang '+n+'/'+total
             bar.max=total
@@ -793,7 +792,7 @@ async function importFiles(files){
           }
         })
         scans.push(...pages)
-        const checks=checkScan(events,pages,handwriting)
+        const checks=checkScan(events,pages)
         const source=/\.pdf$/i.test(file.name)?file:null
         for(const event of events)entries.push({event,file:file.name,source,checks,uncertain:checks.length>0})
       }catch(e){if(!signal.aborted)errors.push(file.name+' — '+e.message)}
