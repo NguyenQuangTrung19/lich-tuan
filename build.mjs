@@ -24,6 +24,7 @@ const bundle = await build({
   define:{
     TINO_REGULAR:as64(modules+'@expo-google-fonts/tinos/400Regular/Tinos_400Regular.ttf'),
     TINO_BOLD:as64(modules+'@expo-google-fonts/tinos/700Bold/Tinos_700Bold.ttf'),
+    DIGIT_WEIGHTS:as64('digits.bin'),
     PDF_WORKER:as64(pdf+'build/pdf.worker.min.mjs'),TEMPLATE:as64('mau.docx'),
     JBIG2:as64(pdf+'wasm/jbig2.wasm'),OPENJPEG:as64(pdf+'wasm/openjpeg.wasm'),
     'import.meta.url':'location.href', SEED:JSON.stringify(seed)
@@ -39,6 +40,7 @@ const licenses=['pdfmake','@expo-google-fonts/tinos','pdfjs-dist','lucide','ffla
   +'\n'+read(modules+'@expo-google-fonts/tinos/LICENSE_FONT')
   +['JBIG2','OPENJPEG','PDFJS_JBIG2','PDFJS_OPENJPEG'].map(name=>'\n'+read(pdf+'wasm/LICENSE_'+name)).join('')
   +'\nVietnamese traineddata for Tesseract (Apache-2.0), distributed via @tesseract.js-data/vie.'
+  +'\nDigit classifier weights trained on MNIST (Yann LeCun and Corinna Cortes), via https://keras.io/api/datasets/mnist/ . Dataset and weights licensed under CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/'
 const html=read('index.html').replace('/*STYLES*/',()=>fonts+read('app.css'))
   .replace('/*OCR*/',()=>worker.replace(/<\/script/gi,'<\\/script'))
   .replace('/*BUNDLE*/',()=>bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))

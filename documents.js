@@ -1,5 +1,6 @@
 import {unzipSync,zipSync,strFromU8,strToU8} from 'fflate'
 import {createScanner,needsOCR} from './ocr.js'
+import {repairNumbers} from './scan-numbers.js'
 import {headings,statusStyles,weekRows} from './week-output.js'
 import {getDate,letterhead,parseLetter,parseRow,plain,simpleTable} from './schedule.js'
 
@@ -167,14 +168,37 @@ class EmbeddedPDFData {
     throw Error('Không có tài nguyên PDF ngoại tuyến cho '+filename)
   }
 }
-async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false,progress=()=>{},onScan=()=>{}}) {
+async function openPDF(bytes){
   if(!pdfEngine) {
     pdfEngine=await import('pdfjs-dist/build/pdf.mjs')
     const worker=Uint8Array.fromBase64 ? Uint8Array.fromBase64(PDF_WORKER) : decode(PDF_WORKER)
     pdfEngine.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([worker],{type:'text/javascript'}))
   }
-  const task=pdfEngine.getDocument({data:bytes,useSystemFonts:true,isEvalSupported:false,disableFontFace:true,
+  return pdfEngine.getDocument({data:bytes,useSystemFonts:true,isEvalSupported:false,disableFontFace:true,
     BinaryDataFactory:EmbeddedPDFData,useWorkerFetch:false})
+}
+// Render the selected original page on demand. No page images enter calendar data.
+export async function previewPDF(file,number,canvas,signal){
+  const task=await openPDF(new Uint8Array(await file.arrayBuffer()))
+  try{
+    const doc=await task.promise
+    signal.throwIfAborted()
+    const page=await doc.getPage(number)
+    const base=page.getViewport({scale:1})
+    const scale=Math.min(3,Math.sqrt(4000000/(base.width*base.height)),5000/Math.max(base.width,base.height))
+    const viewport=page.getViewport({scale})
+    canvas.width=Math.ceil(viewport.width)
+    canvas.height=Math.ceil(viewport.height)
+    signal.throwIfAborted()
+    const render=page.render({canvasContext:canvas.getContext('2d'),viewport,background:'white'})
+    const cancel=()=>render.cancel()
+    signal.addEventListener('abort',cancel,{once:true})
+    try{await render.promise}finally{signal.removeEventListener('abort',cancel)}
+    return doc.numPages
+  }finally{await task.destroy()}
+}
+async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false,handwriting=false,progress=()=>{},onScan=()=>{}}) {
+  const task=await openPDF(bytes)
   const scanner=createScanner(signal)
   try {
     const pdf=await task.promise
@@ -189,12 +213,15 @@ async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false
       }))
       let text=textLines(items)
       const reference=await pdfReference(page,items,text,pdfEngine.OPS)
-      if(forceOCR || await needsOCR(page,text,pdfEngine.OPS)){
+      if(handwriting || forceOCR || await needsOCR(page,text,pdfEngine.OPS)){
         progress(n,pdf.numPages,true,0)
-        const scan=await scanner.read(page,value=>progress(n,pdf.numPages,true,value))
-        if(scan.text.trim()){
-          onScan({...scan,page:n})
-          text=normalizeScan(scan.text)
+        const scan=await scanner.read(page,value=>progress(n,pdf.numPages,true,value),handwriting)
+        if(scan.text.trim()||handwriting){
+          const changed=new Set()
+          const alternative=normalizeScan(scan.second?.text||'',changed)
+          const primary=normalizeScan(scan.text,changed)
+          onScan({...scan,changed:[...changed],alternative,layer:handwriting?text:'',page:n})
+          text=primary.trim()?primary:alternative.trim()?alternative:text
         }
       } else if(/nội dung công tác/iu.test(plain(text)) && /chủ trì/iu.test(plain(text))) {
         const entries=await readGrid(page,items,state)
@@ -205,7 +232,7 @@ async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false
       pages.push({text,reference})
       page.cleanup()
     }
-    if(!pages.some(p=>p.text.trim())) throw Error('Không nhận dạng được chữ trong PDF. Hãy kiểm tra chiều trang và độ rõ của bản quét.')
+    if(!handwriting&&!pages.some(p=>p.text.trim())) throw Error('Không nhận dạng được chữ trong PDF. Hãy kiểm tra chiều trang và độ rõ của bản quét.')
     if(rows.length)return rows
     // Join continuations (e.g. a heading on page 1 and times on page 2),
     // but don't use the first invitation's heading for a new invitation.
@@ -229,8 +256,8 @@ async function readPDF(bytes,{signal=new AbortController().signal,forceOCR=false
 
 // Restrict common OCR repairs to fixed phrases and numeric time fields.
 // The review screen retains the unmodified text for comparison.
-export function normalizeScan(text){
-  return text.normalize('NFC')
+export function normalizeScan(text,changed){
+  return repairNumbers(text.normalize('NFC'),changed)
     .replace(/gi[ầấà]y m[ởờ]i/giu,'Giấy mời')
     .replace(/hội ngh[ỉi](?!\p{L})/giu,'hội nghị')
     .replace(/trực tuy[ểề]n/giu,'trực tuyến')
@@ -238,9 +265,6 @@ export function normalizeScan(text){
     .replace(/phòng,\s*ch[ồỗ]ng/giu,'phòng, chống')
     .replace(/chống tham những/giu,'chống tham nhũng')
     .replace(/(,\s*[\p{Ll} ]{2,30})\.\n(?=\p{Ll})/gu,'$1,\n')
-    .replace(/(?<![\p{L}\d])[oO](?=\d\s*(?:giờ|[gh:]))/gu,'0')
-    .replace(/(\d\s*(?:giờ|[gh:])\s*)([0-5oO][0-9oO])(?=\s|[.,;]|$)/giu,
-      (_,prefix,minutes)=>prefix+minutes.replace(/[oO]/g,'0'))
     .replace(/(\d{1,2}\s*giờ(?:\s*\d{1,2}\s*phút)?[,.]?)\s*\n(?=\s*(?:thứ|ngày))/giu,'$1 ')
 }
 

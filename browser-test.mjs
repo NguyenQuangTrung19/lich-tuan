@@ -74,6 +74,26 @@ try {
     document.body.insertAdjacentHTML('afterbegin','<h2 style="break-after:page">Giấy mời họp giao ban tháng ba</h2>')
   })
   const mixed={...scan,name:'Mixed.pdf',buffer:await doc.pdf({preferCSSPageSize:true})}
+  // Simulate pale blue entries in the blanks of a printed invitation.
+  await doc.evaluate(()=>{
+    document.querySelector('h2').remove()
+    const ctx=document.querySelector('canvas').getContext('2d')
+    ctx.fillStyle='white'
+    ctx.fillRect(0,0,1650,140)
+    ctx.fillRect(0,380,1650,120)
+    function line(y,parts){
+      let x=180
+      for(const [i,s] of parts.entries()){
+        ctx.fillStyle=i%2?'#8ea2eb':'black'
+        ctx.font=i%2?'42px "Segoe Print"':'40px Arial'
+        ctx.fillText(s,x,y)
+        x+=ctx.measureText(s).width
+      }
+    }
+    line(90,['Số: ','489','-GM/ĐU'])
+    line(450,['Thời gian: ','14',' giờ ','30',' phút, ngày ','15',' tháng ','03',' năm 2027.'])
+  })
+  const pen={...scan,name:'Pen.pdf',buffer:await doc.pdf({preferCSSPageSize:true})}
   await doc.close()
   await page.setInputFiles('#files',[
     {name:'Lich.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer:bytes},
@@ -205,6 +225,30 @@ try {
   await page.click('#stop')
   await page.waitForSelector('#drop:enabled')
   assert.equal(await page.locator('#modal[open]').count(),0)
+  await page.click('#ocrOptions')
+  await page.check('#handwriting')
+  await page.keyboard.press('Escape')
+  await page.setInputFiles('#files',pen)
+  await page.waitForSelector('article:visible .scan-check')
+  assert.equal(await page.locator('.transcript pre').count(),2)
+  assert.equal(await page.locator('.review-line input:checked').count(),0)
+  assert.ok(await page.isDisabled('#all'))
+  assert.equal(await page.inputValue('article:visible [name=reference]'),'489-GM/ĐU')
+  assert.equal(await page.inputValue('article:visible [name=date]'),'15/03/2027')
+  assert.equal(await page.inputValue('article:visible [name=time]'),'14:30')
+  await page.click('article:visible .original summary')
+  await page.waitForSelector('.source-view canvas')
+  await page.click('article:visible .original button:last-child')
+  assert.ok(await page.locator('.source-view').evaluate(el=>el.scrollWidth>el.clientWidth))
+  await page.check('article:visible > .check input')
+  await page.fill('article:visible [name=reference]','498-GM/ĐU')
+  assert.match(await page.innerText('.review-line.active'),/498-GM/)
+  await page.click('.modalHead .cancel')
+  await page.waitForSelector('.source-view',{state:'detached'})
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/Pen\.pdf|498-GM/)
+  await page.click('#ocrOptions')
+  await page.uncheck('#handwriting')
+  await page.keyboard.press('Escape')
   await page.setInputFiles('#files',[scan,mixed])
   await page.waitForSelector('#modal[open]')
   assert.equal(await page.locator('.transcript pre').count(),2)

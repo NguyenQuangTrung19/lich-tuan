@@ -3,7 +3,8 @@ import {add,display,getDate,iso,local,monday,order,period,plain,similar,weekdays
 import {planImports,mergeImports} from './imports.js'
 import {exportPdf} from './export-pdf.js'
 import {meetingTitle,pairLetterCopies,statusKey,statusLabels,statusText,vietnamDate as today} from './schedule.js'
-import {extract,exportWeek} from './documents.js'
+import {extract,exportWeek,previewPDF} from './documents.js'
+import {checkScan} from './scan-numbers.js'
 import {setupCatalogs} from './catalogs.js'
 import {normalizeTime,setupTimes} from './time-field.js'
 import {setupAdmin} from './admin.js'
@@ -536,6 +537,7 @@ $('#export').onclick=()=>{
 $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instructions">
   ${web?'<h3>Lịch công khai</h3><p>Mọi người đều xem được lịch đã công bố. Chọn Soạn lịch và đăng nhập quản trị. Khi bấm Lưu, xác nhận nhập hoặc xóa, thay đổi được áp dụng cho mọi người. Chọn Lịch cũ để duyệt bản nháp đã lưu trên máy trước đây. Tệp nguồn chỉ được đọc trên máy.</p>':''}
   <h3>1. Chọn tệp</h3><p>Chọn nhiều tệp cùng lúc bằng Ctrl hoặc Shift, hoặc kéo thả các tệp Word (.docx) và PDF vào trang. Với PDF scan, ứng dụng tự nhận dạng chữ tiếng Việt ngay trên máy. Nếu PDF có lớp chữ bị lỗi, bấm mũi tên cạnh Nhập tệp, chọn “Luôn dùng OCR cho PDF” rồi nhập lại. Nên dùng bản quét rõ, đúng chiều. Với bảng lịch 9 cột, ưu tiên nhập Word.</p>
+  <p>Nếu số công văn, ngày hoặc giờ được viết tay, bấm mũi tên cạnh Nhập tệp và chọn <b>PDF có số viết tay</b>. Phần mềm đọc hai lần và hỗ trợ tách chữ số viết bằng bút xanh. Nét dính, mờ hoặc bị dấu mộc che có thể bị đọc sai. Chọn <b>Xem PDF gốc</b> để phóng to và đối chiếu. Tích chọn từng mục cần nhập rồi sửa thông tin trước khi lưu.</p>
   <h3>2. Kiểm tra thông tin</h3><p>Đối chiếu tiêu đề, số công văn, ngày và giờ với văn bản gốc. Nếu Word chưa có số, hãy chọn bản PDF đã đóng dấu hoặc nhập cả hai tệp cùng lúc. Có thể điền hoặc sửa số và ký hiệu trước khi lưu. Phần mềm nhận dạng theo mẫu câu nên có thể bỏ sót hoặc đọc nhầm. Chọn từng mục trong danh sách để xem và sửa. Đánh dấu các mục muốn nhập. Khi khớp ngày, giờ và tiêu đề, mục Bổ sung số CV chỉ điền số còn thiếu vào lịch cũ. Các bản trùng không tạo thêm cuộc họp. Mốc chuẩn bị và mục chưa rõ được bỏ chọn sẵn.</p>
   <h3>3. Hoàn thiện lịch</h3><p>Nhập giờ từ 00:00 đến 23:59 hoặc bấm biểu tượng đồng hồ. Ví dụ, 2 giờ chiều nhập 14:00 hoặc 1400. Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
   <p>Lịch mặc định là <b>Sắp diễn ra</b>, tự chuyển sang <b>Đang diễn ra</b> khi đến giờ họp và <b>Đã diễn ra</b> lúc 00:00 ngày hôm sau theo giờ Việt Nam. Hội nghị cả ngày không ghi giờ khai mạc bắt đầu lúc 00:00 ngày họp. Nếu chọn <b>Tạm hoãn</b>, lịch giữ nguyên cho đến khi bạn bỏ hoãn và lưu.</p>
@@ -549,18 +551,54 @@ const importLabels={
   update:'Bổ sung số CV',existing:'Đã có trong lịch',repeat:'Trùng trong lần nhập',
   ambiguous:'Khớp nhiều lịch',conflict:'Lịch đã có số CV khác',different:'Các tệp khác số CV'
 }
+function setupOriginal(panel,file){
+  let page=1,total=1,controller
+  const view=panel.querySelector('.source-view')
+  const label=panel.querySelector('span')
+  const [back,next,zoom]=panel.querySelectorAll('button')
+  function clear(){
+    controller?.abort()
+    view.replaceChildren()
+  }
+  async function show(n){
+    clear()
+    controller=new AbortController()
+    const {signal}=controller
+    const canvas=document.createElement('canvas')
+    label.textContent='Đang mở…'
+    back.disabled=next.disabled=zoom.disabled=true
+    try{
+      total=await previewPDF(file,n,canvas,signal)
+      if(signal.aborted)return
+      page=n
+      view.replaceChildren(canvas)
+      view.scrollTo(0,0)
+      label.textContent='Trang '+page+' / '+total
+      back.disabled=page===1
+      next.disabled=page===total
+      zoom.disabled=false
+    }catch{
+      if(!signal.aborted)label.textContent='Không xem được trang này. Hãy mở PDF gốc.'
+    }
+  }
+  panel.ontoggle=()=>panel.open?show(page):clear()
+  back.onclick=()=>show(page-1)
+  next.onclick=()=>show(page+1)
+  zoom.onclick=()=>{zoom.textContent=view.classList.toggle('zoomed')?'Thu nhỏ':'Phóng to'}
+  modal.addEventListener('close',clear,{once:true})
+}
 function review(entries,errors,scans,legacy=false,fileCount=0){
   const plans=legacy?[]:planImports(data.events,entries)
   const checked=[]
   const rows=[]
-  const cards=entries.map(({event:e,file},i)=>{
+  const cards=entries.map(({event:e,file,source,checks},i)=>{
     const duplicate=[...data.events,...checked].some(x=>similar(x,e))
     const sameTime=data.events.some(x=>x.date===e.date && x.time===e.time)
     const {kind,target}=plans[i]||{kind:'add'}
     const select=(kind==='update'||kind==='add'&&!duplicate)&&!e.skip&&!entries[i].uncertain
     if(select)checked.push(e)
     const warning=importLabels[kind]||(duplicate?'Có thể trùng lịch':sameTime?'Cùng giờ với lịch khác':'')
-    const info=warning||e.note||(entries[i].uncertain?'OCR chưa rõ':'')
+    const info=entries[i].uncertain?'Cần đối chiếu':warning||e.note
     rows.push(`<div class="review-line ${kind==='update'?'with-ref':''} ${(target||e).status==='postponed'?'postponed':''}">
       <input type="checkbox" aria-label="Thêm mục ${i+1}" ${select?'checked':''}>
       <button type="button" data-item="${i}"><span>${e.date?escape(display(e.date)):'Thiếu ngày'} · ${escape(e.time||(e.allDay?'Cả ngày':'Thiếu giờ'))}</span>
@@ -568,7 +606,12 @@ function review(entries,errors,scans,legacy=false,fileCount=0){
     return `<article hidden>
       <label class="check"><input type="checkbox" ${select?'checked':''}>${i+1}. ${escape(e.note||'Lịch công tác')}<span class="review-when">${e.date&&e.time?' · '+escape(e.time)+' ngày '+escape(display(e.date)):''}</span>
       ${warning?`<small>${warning}</small>`:''}</label>
-      <div class="file">${icon('FileText')}${escape(file)}${entries[i].uncertain?' · OCR chưa rõ, cần đối chiếu':''}</div>
+      <div class="file">${icon('FileText')}${escape(file)}</div>
+      ${checks?.length?`<div class="scan-check"><b>Cần đối chiếu</b> ${checks.map(escape).join(' ')} Chọn ô bên trên để sửa và nhập mục này.</div>`:''}
+      ${source?`<details class="original"><summary>Xem PDF gốc</summary>
+        <div class="flex"><button type="button" aria-label="Trang PDF trước" disabled>${icon('ChevronLeft')}</button><span></span>
+        <button type="button" aria-label="Trang PDF sau" disabled>${icon('ChevronRight')}</button>
+        <button type="button" disabled>Phóng to</button></div><div class="source-view"></div></details>`:''}
       ${e.referenceSource?`<div class="file">Số công văn lấy từ ${escape(e.referenceSource)}</div>`:
         e.missingNumber?`<p class="error missing-number">Thiếu số trước ${escape(e.missingNumber)}. Hãy nhập bản PDF đã đóng dấu hoặc điền số và ký hiệu bên dưới.</p>`:''}
       ${e.evidence?`<blockquote>${escape(e.evidence)}</blockquote>`:''}
@@ -582,7 +625,7 @@ function review(entries,errors,scans,legacy=false,fileCount=0){
   }).join('')
   const warnings=errors.map(t=>`<p class="error">${escape(t)}</p>`).join('')
   const transcript=scans.length ? `<details class="transcript"><summary>Văn bản OCR · ${scans.length} trang</summary>${scans.map(s=>
-    `<h3>${escape(s.file)} · Trang ${s.page}</h3><pre>${escape(s.text)}</pre>`).join('')}</details>` : ''
+    `<h3>${escape(s.file)} · Trang ${s.page}</h3><pre>${escape(s.text)}</pre>${s.second?`<h3>Lần đọc tăng tương phản</h3><pre>${escape(s.second.text)}</pre>`:''}`).join('')}</details>` : ''
   if(!entries.length)return dialog('Chưa nhập được lịch',warnings,'Đóng')
   dialog(legacy?'Chọn lịch cũ để lưu lên lịch chung':'Kiểm tra lịch nhập'+(fileCount>1?' · '+fileCount+' tệp':''),`<div class="review-layout">
     <div class="review-panel"><label class="check all"><input type="checkbox" id="all">Chọn tất cả (${entries.length})</label>
@@ -659,6 +702,8 @@ function review(entries,errors,scans,legacy=false,fileCount=0){
     current=i
     articles.forEach((a,j)=>{
       a.hidden=i!==j
+      const panel=a.querySelector('.original')
+      if(panel&&a.hidden)panel.open=false
       lines[j].classList.toggle('active',i===j)
     })
     $('#step').textContent=`Mục ${i+1} / ${articles.length}`
@@ -670,6 +715,7 @@ function review(entries,errors,scans,legacy=false,fileCount=0){
   $('#backItem').onclick=()=>showItem(current-1)
   $('#nextItem').onclick=()=>showItem(current+1)
   lines.forEach((line,i)=>{
+    if(entries[i].source)setupOriginal(articles[i].querySelector('.original'),entries[i].source)
     line.querySelector('button').onclick=()=>showItem(i)
     line.querySelector('input').onchange=event=>{
       articles[i].querySelector('input').checked=event.target.checked
@@ -692,7 +738,8 @@ function review(entries,errors,scans,legacy=false,fileCount=0){
     }
   })
   showItem(Math.max(0,articles.findIndex(a=>a.querySelector('input').checked)))
-  const eligible=i=>legacy||!['repeat','existing','ambiguous','conflict'].includes(plans[i].kind)
+  const eligible=i=>legacy||!entries[i].uncertain&&!['repeat','existing','ambiguous','conflict'].includes(plans[i].kind)
+  $('#all').disabled=!articles.some((a,i)=>eligible(i))
   function update(){
     let count=0,updates=0
     for(const [i,a] of articles.entries()){
@@ -703,14 +750,15 @@ function review(entries,errors,scans,legacy=false,fileCount=0){
       if(selected)count++
       if(selected&&plans[i]?.kind==='update')updates++
     }
+    const eligibleChecked=articles.filter((a,i)=>eligible(i)&&a.querySelector('input').checked).length
     const allChecked=articles.every((a,i)=>a.querySelector('input').checked||!eligible(i))
-    $('#all').indeterminate=count>0&&!allChecked
-    $('#all').checked=count>0&&allChecked
+    $('#all').indeterminate=eligibleChecked>0&&!allChecked
+    $('#all').checked=eligibleChecked>0&&allChecked
     $('.footer .primary').disabled=!count
     $('.footer .primary').textContent=`${editing?'Lưu lên lịch chung':updates?'Lưu thay đổi':'Thêm vào lịch'} (${count})`
   }
   $('#all').onchange=()=>{
-    for(const [i,a] of articles.entries())a.querySelector('input').checked=$('#all').checked&&eligible(i)
+    for(const [i,a] of articles.entries())if(eligible(i))a.querySelector('input').checked=$('#all').checked
     update()
   }
   for(const a of articles)a.querySelector('input').onchange=update
@@ -727,6 +775,7 @@ async function importFiles(files){
   const cancel=()=>{controller.abort();reading.close()}
   $('#stop').onclick=reading.oncancel=cancel
   const forceOCR=$('#forceOCR').checked
+  const handwriting=$('#handwriting').checked
   reading.showModal()
   try{
     for(const [index,file] of files.entries()){
@@ -736,7 +785,7 @@ async function importFiles(files){
       const pages=[]
       try{
         const events=await extract(file,{
-          signal,forceOCR,onScan:s=>pages.push({...s,file:file.name}),
+          signal,forceOCR,handwriting,onScan:s=>pages.push({...s,file:file.name}),
           progress:(n,total,ocr,percent)=>{
             $('#status').textContent=(files.length>1?'Tệp '+(index+1)+'/'+files.length+' · ':'')+(ocr?'Nhận dạng chữ tiếng Việt':'Đọc PDF')+' · Trang '+n+'/'+total
             bar.max=total
@@ -744,8 +793,9 @@ async function importFiles(files){
           }
         })
         scans.push(...pages)
-        const uncertain=pages.some(p=>p.confidence<65)
-        for(const event of events)entries.push({event,file:file.name,uncertain})
+        const checks=checkScan(events,pages,handwriting)
+        const source=/\.pdf$/i.test(file.name)?file:null
+        for(const event of events)entries.push({event,file:file.name,source,checks,uncertain:checks.length>0})
       }catch(e){if(!signal.aborted)errors.push(file.name+' — '+e.message)}
       if(signal.aborted)return
     }

@@ -45,6 +45,8 @@ Nếu trước đây dùng tệp HTML ngoại tuyến, hãy xuất từng tuần
 
 ### Nhập giấy mời và công văn scan
 
+- Với số công văn, ngày hoặc giờ viết tay, bấm mũi tên cạnh **Nhập tệp**, chọn **PDF có số viết tay** trước khi mở tệp. Ứng dụng đọc hai lần, tăng tương phản và thử tách các chữ số bút xanh rời nhau. Lần đọc thứ hai mất thêm thời gian và có thể nhầm nét dính, chữ số bị gạch, bóng mờ hoặc dấu mộc. Bỏ chọn chế độ này khi quay lại tài liệu in.
+- Bấm **Xem PDF gốc**, chuyển trang, phóng to và đối chiếu các số. Nếu kết quả khác nhau, kiểm tra cảnh báo và cả hai phần **Văn bản OCR**. Khi chỉ có một trang và một cuộc họp, phần mềm có thể gợi ý bổ sung giá trị còn thiếu. Đánh dấu từng mục cần đối chiếu để sửa rồi lưu. **Chọn tất cả** bỏ qua các mục này. Tệp và ảnh xem trước chỉ được xử lý trên máy.
 - Để mặc định khi nhập. Nếu PDF có lớp chữ bị lỗi hoặc bỏ sót nội dung, bấm mũi tên cạnh **Nhập tệp**, đánh dấu **Luôn dùng OCR cho PDF** và chọn lại tệp. Bỏ dấu tích khi quay về chế độ tự động.
 - Theo dõi số trang trên thanh tiến trình. **Hủy nhập** dừng cả đợt trước khi ghi vào lịch. Đọc ảnh mất nhiều thời gian hơn đọc văn bản.
 - Mở **Văn bản OCR** để xem phần chữ máy đọc được theo từng trang. Kiểm tra tiêu đề, ngày, giờ và tên riêng với bản gốc. Với mục báo OCR chưa rõ, hãy đánh dấu và sửa thông tin trước khi thêm.
@@ -59,6 +61,8 @@ GitHub Pages phục vụ giao diện. Cloudflare Worker trong `share-worker.mjs`
 Để tự triển khai, cài Wrangler 4 trong dự án hoặc đặt biến môi trường `WRANGLER_JS` trỏ tới `wrangler/bin/wrangler.js`, sau đó đăng nhập Wrangler và chạy `node deploy-share.mjs`. Giữ kín và sao lưu thư mục `deployment/` chứa mã quản trị và cấu hình triển khai. Dùng đúng tài khoản Cloudflare khi cập nhật. Khi đổi tên miền, sửa địa chỉ API trong `app.js`, `connect-src` trong `index.html` và nguồn được phép trong `share-worker.mjs` trước khi dựng lại.
 
 ## Phát triển
+
+Mô hình đọc chữ số rời `digits.bin` được đóng gói sẵn và chạy trên máy. Trọng số được huấn luyện từ [MNIST của Yann LeCun và Corinna Cortes](https://keras.io/api/datasets/mnist/) và mẫu số 1 tổng hợp, theo [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Để huấn luyện lại khi cần, dùng Python có NumPy, PyTorch, OpenCV và chạy `python train-digits.py tmp/mnist.npz`. Đường dẫn tải và mã kiểm tra dữ liệu có trong tệp huấn luyện. Việc dựng trang web không cần Python hay dữ liệu huấn luyện.
 
 GitHub Actions chạy kiểm thử và tạo bản trống sau mỗi lần đẩy mã lên nhánh `main`. GitHub Pages chỉ nhận bản dựng `dist/LichTuan.html` dưới tên `index.html`. Không đưa tài liệu nội bộ hay bản có dữ liệu mẫu lên Git.
 

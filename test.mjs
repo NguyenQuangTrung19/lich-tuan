@@ -5,6 +5,7 @@ import {planImports,mergeImports} from './imports.js'
 import {weekRows} from './week-output.js'
 import {normalizeTime} from './time-field.js'
 import {normalizeScan,stampedNumber} from './documents.js'
+import {checkScan} from './scan-numbers.js'
 import {initializeCatalogs,toggleLine} from './catalogs.js'
 
 test('Danh mục mới nhận dữ liệu cũ một lần và không phục hồi mục đã xóa',()=>{
@@ -27,6 +28,37 @@ test('Sửa số 0 bị nhận dạng thành chữ O trong giờ và giữ nguy�
   assert.equal(e.title,'Hội nghị trực tuyến tại xã Hòa Hội')
   assert.equal(e.date,'2026-12-22')
   assert.equal(e.time,'08:30')
+})
+
+test('Đối chiếu các chữ số OCR, không thay tên hoặc tự sửa ngày không hợp lệ',()=>{
+  const changed=new Set()
+  const text=normalizeScan('Số: 4 8 9-GM/ĐU\nGiấy mời họp với ông Long\nThời gian: l4 giờ 3O phút ngày O5 tháng O1 năm 2O27',changed)
+  const [event]=parseLetter(text)
+  assert.equal(event.reference,'489-GM/ĐU')
+  assert.equal(event.date,'2027-01-05')
+  assert.equal(event.time,'14:30')
+  assert.ok(event.title.includes('Long'))
+  assert.equal(changed.size,3)
+  assert.equal(normalizeScan('Thời gian: O8hOO ngày l5/O3/2O27'),'Thời gian: 08h00 ngày 15/03/2027')
+  assert.equal(normalizeScan('Họp tại Hội trường I, ngày 3l/O2/2O27'),'Họp tại Hội trường I, ngày 3l/O2/2O27')
+  assert.ok(checkScan([event],[{confidence:98,weakNumbers:['489-GM/ĐU']}],false).length)
+})
+
+test('Chỉ điền số thiếu khi có một kết quả, giữ lại số khác để đối chiếu',()=>{
+  const events=parseLetter('Giấy mời họp giao ban\nThời gian: 8 giờ ngày 15/03/2027')
+  const page={confidence:95,alternative:'Số: 489-GM/ĐU\nGiấy mời họp giao ban\nThời gian: 9 giờ ngày 16/03/2027'}
+  const warnings=checkScan(events,[page],true).join(' ')
+  assert.equal(events[0].reference,'489-GM/ĐU')
+  assert.equal(events[0].time,'08:00')
+  assert.equal(events[0].date,'2027-03-15')
+  assert.match(warnings,/09:00/)
+  assert.match(warnings,/16\/03\/2027/)
+  const missing=parseLetter('Giấy mời họp giao ban')
+  checkScan(missing,[{...page,layer:'Số: 499-GM/ĐU'}],true)
+  assert.equal(missing[0].reference,'')
+  const multiple=parseLetter('Giấy mời họp giao ban\nThời gian: 8 giờ và 14 giờ ngày 15/03/2027')
+  checkScan(multiple,[page],true)
+  assert.ok(multiple.every(e=>!e.reference))
 })
 
 test('Bảng Word có cột ngày, giờ và nội dung riêng',()=>{

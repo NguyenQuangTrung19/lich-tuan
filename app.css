@@ -393,6 +393,14 @@ dialog.wide{width:min(96%,1100px)}
 .review-form{padding:16px 21px;flex:1}
 .review-form p.error{margin-bottom:12px}
 .review-form .file{margin-top:8px}
+.scan-check{color:#754909;background:#fff5d9;border-radius:8px;font-size:13px;padding:9px 12px;line-height:1.5;margin-top:9px;overflow-wrap:anywhere}
+.original{margin-top:10px;min-width:0}
+.original .flex{gap:7px;margin-block:7px;font-size:12px}
+.original button{padding:3px 7px;min-height:30px;font-size:12px}
+.original button:last-child{margin-left:auto}
+.source-view{overflow:auto;max-height:32dvh;overscroll-behavior:contain}
+.source-view canvas{display:block;width:100%;border:1px solid var(--line)}
+.source-view.zoomed canvas{width:max(185%,880px)}
 .review-form .check{font-size:14px}
 .review-form .off fieldset{opacity:.73}
 .review-form .off .assign{display:none}
