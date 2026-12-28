@@ -3,6 +3,7 @@ import {add,display,meetingTitle,period,statusKey,weekdays} from './schedule.js'
 // The fill also identifies the status when the nine-column table is imported.
 export const statusStyles={
   upcoming:{color:'1854A1',fill:'E6F1FF'},
+  completed:{color:'465567',fill:'EDF0F3'},
   postponed:{color:'B4232B',fill:'FDE2E2'}
 }
 

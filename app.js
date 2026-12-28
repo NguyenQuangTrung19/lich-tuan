@@ -2,7 +2,7 @@ import {createElement, CircleCheck, CircleQuestionMark, Plus, Download, ChevronL
 import {add,display,getDate,iso,local,monday,order,period,plain,similar,weekdays,weekNumber} from './schedule.js'
 import {planImports,mergeImports} from './imports.js'
 import {exportPdf} from './export-pdf.js'
-import {meetingTitle,pairLetterCopies,statusKey,statusLabels,statusText} from './schedule.js'
+import {meetingTitle,pairLetterCopies,statusKey,statusLabels,statusText,vietnamDate as today} from './schedule.js'
 import {extract,exportWeek} from './documents.js'
 import {setupCatalogs} from './catalogs.js'
 import {normalizeTime,setupTimes} from './time-field.js'
@@ -14,7 +14,6 @@ const icons={Clock,LogOut,Globe,RefreshCw,Table2,Rows3,FileUp,ChevronDown,ListCh
 const icon=name=>createElement(icons[name],{width:18,height:18,'stroke-width':1.8,'aria-hidden':true}).outerHTML
 for(const i of document.querySelectorAll('[data-icon]')) i.outerHTML=icon(i.dataset.icon)
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const today=()=>iso(new Date())
 const seed=SEED
 const web=location.protocol==='https:'
 const viewing=web&&location.hash!=='#soan'
@@ -336,11 +335,14 @@ modal.addEventListener('input',({target})=>{
   if(select)updateStatusField(select)
 })
 // Meetings have minute precision. Refresh open views even when the week version stays the same.
-let statusTimer
+let statusTimer,displayedDay=today()
 function refreshStatuses(){
   clearTimeout(statusTimer)
   if(document.hidden)return
-  if($('#query').value.trim())renderList()
+  if(displayedDay!==today()){
+    displayedDay=today()
+    render()
+  }else if($('#query').value.trim())renderList()
   const events=new Map(weekEvents().map(e=>[e.id,e]))
   for(const label of document.querySelectorAll('.event-status')){
     const e=events.get(label.dataset.meeting)
@@ -498,7 +500,7 @@ $('#more').onclick=()=>{
 $('#export').onclick=()=>{
   const list=weekEvents()
   dialog('Xuất lịch tuần',`<div class="summary">${icon('FileText')}<div><strong>${range()} · ${list.length} lịch</strong><p>Word hoặc PDF · A4 ngang · 9 cột</p></div></div>
-    <p>Xuất toàn bộ tuần, kể cả các mục đang ẩn khi lọc. Lịch sắp diễn ra được tô xanh dương, lịch tạm hoãn được tô đỏ.</p>
+    <p>Xuất toàn bộ tuần, kể cả các mục đang ẩn khi lọc. Lịch sắp diễn ra có nền xanh dương, lịch đã diễn ra có nền xám và lịch tạm hoãn có nền đỏ.</p>
     <div class="pair">${weekField()}${field('issue','Ngày lập lịch',today(),'date')}</div>
     ${field('signer','Họ tên người ký (có thể để trống)')}
     <p>Mẫu Đảng ủy xã Hòa Hội · Phó Chánh Văn phòng</p>`,icon('Download')+'Tải Word',async (form,button)=>{
@@ -536,10 +538,10 @@ $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instruc
   <h3>1. Chọn tệp</h3><p>Chọn nhiều tệp cùng lúc bằng Ctrl hoặc Shift, hoặc kéo thả các tệp Word (.docx) và PDF vào trang. Với PDF scan, ứng dụng tự nhận dạng chữ tiếng Việt ngay trên máy. Nếu PDF có lớp chữ bị lỗi, bấm mũi tên cạnh Nhập tệp, chọn “Luôn dùng OCR cho PDF” rồi nhập lại. Nên dùng bản quét rõ, đúng chiều. Với bảng lịch 9 cột, ưu tiên nhập Word.</p>
   <h3>2. Kiểm tra thông tin</h3><p>Đối chiếu tiêu đề, số công văn, ngày và giờ với văn bản gốc. Nếu Word chưa có số, hãy chọn bản PDF đã đóng dấu hoặc nhập cả hai tệp cùng lúc. Có thể điền hoặc sửa số và ký hiệu trước khi lưu. Phần mềm nhận dạng theo mẫu câu nên có thể bỏ sót hoặc đọc nhầm. Chọn từng mục trong danh sách để xem và sửa. Đánh dấu các mục muốn nhập. Khi khớp ngày, giờ và tiêu đề, mục Bổ sung số CV chỉ điền số còn thiếu vào lịch cũ. Các bản trùng không tạo thêm cuộc họp. Mốc chuẩn bị và mục chưa rõ được bỏ chọn sẵn.</p>
   <h3>3. Hoàn thiện lịch</h3><p>Nhập giờ từ 00:00 đến 23:59 hoặc bấm biểu tượng đồng hồ. Ví dụ, 2 giờ chiều nhập 14:00 hoặc 1400. Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
-  <p>Lịch mặc định là <b>Sắp diễn ra</b> và tự chuyển sang <b>Đang diễn ra</b> khi đến giờ họp theo giờ Việt Nam. Hội nghị cả ngày không ghi giờ bắt đầu sẽ chuyển lúc 00:00 ngày họp. Nếu chọn <b>Tạm hoãn</b>, lịch giữ nguyên cho đến khi bạn chọn lại trạng thái theo giờ và lưu.</p>
+  <p>Lịch mặc định là <b>Sắp diễn ra</b>, tự chuyển sang <b>Đang diễn ra</b> khi đến giờ họp và <b>Đã diễn ra</b> lúc 00:00 ngày hôm sau theo giờ Việt Nam. Hội nghị cả ngày không ghi giờ khai mạc bắt đầu lúc 00:00 ngày họp. Nếu chọn <b>Tạm hoãn</b>, lịch giữ nguyên cho đến khi bạn bỏ hoãn và lưu.</p>
   <p>Nếu hội nghị diễn ra cả sáng và chiều, đánh dấu <b>Cả ngày</b>. Có thể để trống giờ bắt đầu hoặc nhập giờ khai mạc. Word và PDF chỉ ghi hội nghị một lần, thêm “(Cả ngày)” cuối nội dung công tác, sau số công văn nếu có.</p>
   <p>Bấm mũi tên bên phải mỗi ô để chọn từ danh sách hoặc gõ trực tiếp. Mở Phân công và thành phần tham dự để chọn người, đơn vị. Với ô nhiều dòng, bấm lại để bỏ chọn. Vào Danh mục để thêm, sửa hoặc xóa lựa chọn cho các lần sau.</p>
-  <h3>4. Xuất lịch</h3><p>Chọn Xuất lịch rồi bấm Tải Word hoặc Tải PDF. Cả hai bản đều giữ 9 cột. Màu xanh dương chỉ cuộc họp sắp diễn ra, màu đỏ chỉ cuộc họp tạm hoãn.</p>
+  <h3>4. Xuất lịch</h3><p>Chọn Xuất lịch rồi bấm Tải Word hoặc Tải PDF. Cả hai bản đều giữ 9 cột. Lịch sắp diễn ra có nền xanh dương, lịch đang diễn ra có nền trắng, lịch đã diễn ra có nền xám và lịch tạm hoãn có nền đỏ.</p>
   <div class="summary">${icon('LockKeyhole')}<p>${web?'Lịch đã lưu là lịch công khai. Hãy đăng xuất khi dùng xong trên máy chung. Sáu danh mục được đồng bộ giữa các máy đã đăng nhập quản trị.':'Dữ liệu lưu trên máy này. Hãy xuất Word trước khi chuyển máy.'}${seed.length?' Bản nội bộ chứa sẵn lịch mẫu, chỉ dùng trong cơ quan.':''}</p></div></div>`,'Đã hiểu')
 
 

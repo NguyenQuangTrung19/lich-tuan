@@ -98,6 +98,9 @@ async function readGrid(page,items,state) {
   const cols=borders(width,x=>rule(x,0,0,1,height)>height*.13)
   if(cols.length!==10) return []
   const rows=borders(height,y=>rule(cols[2]+6,y,1,0,cols[3]-cols[2]-12)>(cols[3]-cols[2])*.86)
+  // The same PDF rule can rasterize on adjacent pixels in differently shaded cells.
+  const days=rows.filter(y=>[0,-1,1,-2,2].some(dy=>
+    rule(cols[0]+5,y+dy,1,0,cols[1]-cols[0]-10)>(cols[1]-cols[0])*.72))
   const points=items.map(p=>({...p,px:p.x*2+Math.min(6,p.width),py:height-p.y*2-6}))
   const field=(c,top,bottom)=>textLines(points.filter(p=>p.px>=cols[c] && p.px<cols[c+1] && p.py>=top && p.py<bottom))
   const result=[]
@@ -105,9 +108,8 @@ async function readGrid(page,items,state) {
     const top=rows[i],bottom=rows[i+1]
     const content=field(2,top,bottom)
     if(!content || /nội dung công tác/iu.test(plain(content)))continue
-    const startsDay=y=>rule(cols[0]+5,y,1,0,cols[1]-cols[0]-10)>(cols[1]-cols[0])*.72
-    const first=rows.slice(0,i+1).findLast(startsDay) ?? rows[0]
-    const last=rows.slice(i+1).find(startsDay) ?? rows.at(-1)
+    const first=days.findLast(y=>y<=top) ?? rows[0]
+    const last=days.find(y=>y>top) ?? rows.at(-1)
     const day=getDate(field(0,first,last))
     if(day&&day!==state.date)state.session=''
     state.date=day||state.date

@@ -98,19 +98,25 @@ test('Trạng thái theo giờ Việt Nam, kể cả lịch cũ, lịch cả ng�
   const midnight=Date.parse('2027-03-14T17:00:00Z')
   const e={date,time:'08:30',title:'Hội nghị'}
   assert.equal(statusText({date},start),'Sắp diễn ra')
-  for(const status of [undefined,'active','upcoming']){
+  const nextDay=Date.parse('2027-03-15T17:00:00Z')
+  for(const status of [undefined,'active','upcoming','completed']){
     assert.equal(statusText({...e,status},start-1),'Sắp diễn ra')
     assert.equal(statusText({...e,status},start),'Đang diễn ra')
+    assert.equal(statusText({...e,status},nextDay-1),'Đang diễn ra')
+    assert.equal(statusText({...e,status},nextDay),'Đã diễn ra')
   }
   assert.equal(statusText({...e,allDay:true},midnight),'Sắp diễn ra')
   const allDay={...e,time:'',allDay:true}
   assert.equal(statusText(allDay,midnight-1),'Sắp diễn ra')
   assert.equal(statusText(allDay,midnight),'Đang diễn ra')
+  assert.equal(statusText(allDay,nextDay),'Đã diễn ra')
+  assert.equal(statusText({...e,date:'2026-12-31',time:'23:59'},Date.parse('2026-12-31T17:00:00Z')),'Đã diễn ra')
   const paused={...e,status:'postponed'}
   for(const now of [start-1,start,start+86400000])assert.equal(statusText(paused,now),'Tạm hoãn')
   const colors=now=>weekRows([e,paused],date,now).filter(r=>r.style).map(r=>r.style.fill)
   assert.deepEqual(colors(start-1),['E6F1FF','FDE2E2'])
   assert.deepEqual(colors(start),['FDE2E2'])
+  assert.deepEqual(colors(nextDay),['EDF0F3','FDE2E2'])
 })
 
 test('Hội nghị cả ngày chỉ in một lần và giữ giờ khai mạc nếu có',()=>{
@@ -143,6 +149,7 @@ test('Chỉ nhận dữ liệu lịch trong đúng tuần, loại tệp và nộ
   assert.equal(accepts({...meeting,status:'postponed',reference:'3861-CV/BNCTU'}),true)
   assert.equal(accepts({...meeting,status:'active'}),true)
   assert.equal(accepts({...meeting,status:'upcoming'}),true)
+  assert.equal(accepts({...meeting,status:'completed'}),true)
   assert.equal(accepts({...meeting,status:'other'}),false)
   assert.equal(accepts({...meeting,reference:'a'.repeat(97)}),false)
   for(const item of [{file:'invitation.pdf'},{evidence:'OCR'},{date:'2027-03-22'},{date:'2027-02-31'},{time:'24:30'},{title:' '}])

@@ -530,6 +530,8 @@ body.locked main,body.locked header{visibility:hidden}
 .entry.postponed .time{background:white;color:#b4232b}
 .event-status.upcoming{background:#e6f1ff;color:#1854a1}
 .event-status.upcoming:before{background:#2874cf}
+.event-status.completed{background:#edf0f3;color:#465567}
+.event-status.completed:before{background:none;width:8px;height:4px;border:solid currentColor;border-width:0 0 2px 2px;border-radius:0;transform:translateY(-1px) rotate(-45deg)}
 .event-status.postponed{background:#bf202e;color:white;font-weight:670}
 .event-status.postponed:before{border-radius:0;background:linear-gradient(90deg,white 35%,transparent 35% 65%,white 65%);height:8px}
 .meeting .event-status,#preview .event-status{float:right}
@@ -542,6 +544,7 @@ body.locked main,body.locked header{visibility:hidden}
 .meeting-meta input,.meeting-meta select{width:100%;min-width:0;padding:7px 9px;border:1px solid #cfd9e9;border-radius:8px;margin-top:5px;background:white;font:480 14px/1.4 'Inter Variable',sans-serif;color:var(--ink);height:37px}
 .meeting-meta select{font-weight:620;background:#e9f7f1;color:#006452;border-color:#b6e5d5}
 .meeting-meta select:has(option[value=upcoming]:checked){background:#e6f1ff;color:#1854a1;border-color:#b3d2fa}
+.meeting-meta select:has(option[value=completed]:checked){background:#edf0f3;color:#465567;border-color:#c5cdd6}
 .meeting-meta select:has(option[value=postponed]:checked){background:#fde2e2;color:#a71924;border-color:#e3999c}
 .meeting-meta option{color:var(--ink);background:white}
 .meeting-meta option[value=upcoming]{color:#1854a1}

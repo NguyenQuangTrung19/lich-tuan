@@ -57,12 +57,15 @@ export function meetingTitle(e){
   const reference=ref&&splitReference(title).reference!==ref?' (Theo '+ref+')':''
   return title+reference+(e.allDay||title!==e.title?' (Cả ngày)':'')
 }
-export const statusLabels={active:'Đang diễn ra',upcoming:'Sắp diễn ra',postponed:'Tạm hoãn'}
-// Only postponement overrides the clock. Old active/upcoming values are snapshots.
+export const statusLabels={upcoming:'Sắp diễn ra',active:'Đang diễn ra',completed:'Đã diễn ra',postponed:'Tạm hoãn'}
+export const vietnamDate=(now=Date.now())=>new Date(now+7*3600000).toISOString().slice(0,10)
+// Only postponement overrides the clock. Other stored values are snapshots.
 export function statusKey(e,now=Date.now()){
   if(e.status==='postponed')return 'postponed'
+  if(!e.date)return 'upcoming'
+  if(e.date<vietnamDate(now))return 'completed'
   const time=e.time||(e.allDay?'00:00':'')
-  if(!e.date||!time)return 'upcoming'
+  if(!time)return 'upcoming'
   return now>=Date.parse(e.date+'T'+time+':00+07:00')?'active':'upcoming'
 }
 export const statusText=(e,now)=>statusLabels[statusKey(e,now)]

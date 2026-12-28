@@ -113,6 +113,13 @@ try{
   assert.equal(await watch.innerText('.all-day-slot .event-status'),'Đang diễn ra')
   await watch.clock.fastForward(90*60000)
   assert.equal(await watch.innerText('.entry.postponed .event-status'),'Tạm hoãn')
+  await watch.clock.fastForward(15*3600000-1000)
+  assert.equal(await watch.innerText('.meeting .event-status'),'Đang diễn ra')
+  await watch.clock.fastForward(1000)
+  assert.equal(await watch.innerText('.meeting .event-status'),'Đã diễn ra')
+  assert.equal(await watch.innerText('.all-day-slot .event-status.completed'),'Đã diễn ra')
+  assert.equal(await watch.innerText('.entry.postponed .event-status'),'Tạm hoãn')
+  assert.equal(await watch.innerText('.calendar-row.current .date-label span'),'05/01/2027')
   await watch.close()
   const other=await open(site+'?tuan='+day+'#soan')
   await other.evaluate(()=>localStorage.setItem('lich-tuan-hoa-hoi-v1',JSON.stringify({
