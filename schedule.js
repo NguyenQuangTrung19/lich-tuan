@@ -58,8 +58,14 @@ export function meetingTitle(e){
   return title+reference+(e.allDay||title!==e.title?' (Cả ngày)':'')
 }
 export const statusLabels={active:'Đang diễn ra',upcoming:'Sắp diễn ra',postponed:'Tạm hoãn'}
-export const statusKey=e=>typeof e.status==='string'&&Object.hasOwn(statusLabels,e.status)?e.status:'active'
-export const statusText=e=>statusLabels[statusKey(e)]
+// Only postponement overrides the clock. Old active/upcoming values are snapshots.
+export function statusKey(e,now=Date.now()){
+  if(e.status==='postponed')return 'postponed'
+  const time=e.time||(e.allDay?'00:00':'')
+  if(!e.date||!time)return 'upcoming'
+  return now>=Date.parse(e.date+'T'+time+':00+07:00')?'active':'upcoming'
+}
+export const statusText=(e,now)=>statusLabels[statusKey(e,now)]
 
 const clockPattern = /(?<![\d/])([01]?\d|2[0-3])\s*(?:(?:giờ|[hg])\s*(?:([0-5]?\d)(?!\d)\s*(?:phút|p\b)?)?|:\s*([0-5]\d)(?!\d))(?:\s*(?:buổi\s+)?(chiều|tối|sáng|trưa|[ap]\.?m\.?))?(?![\p{L}\d])/giu
 function clock(match,session='') {

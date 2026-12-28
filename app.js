@@ -109,7 +109,8 @@ function renderNav(events,full){
   }).join('')
 }
 function badge(e){
-  return `<span class="event-status ${statusKey(e)}" title="Trạng thái">${statusText(e)}</span>`
+  const key=statusKey(e)
+  return `<span class="event-status ${key}" data-meeting="${escape(e.id)}" title="Trạng thái">${statusLabels[key]}</span>`
 }
 function entry(e){
   const j=e.allDay?0:sessions.indexOf(period(e.time))
@@ -318,6 +319,43 @@ list.onclick=e=>{
   if(b.dataset.action==='clear')changeWeek(start)
 }
 const modal=$('#modal')
+function updateStatusField(select){
+  const box=select.closest('fieldset,form')
+  const automatic=statusKey({
+    date:getDate(box.querySelector('[name=date]').value),
+    time:normalizeTime(box.querySelector('[name=time]').value),
+    allDay:box.querySelector('[name=allDay]').checked
+  })
+  const paused=select.value==='postponed'
+  for(const option of select.options)option.disabled=option.value!=='postponed'&&option.value!==automatic
+  select.value=paused?'postponed':automatic
+}
+modal.addEventListener('input',({target})=>{
+  if(!target.matches('[name=date],[name=time],[name=allDay]'))return
+  const select=target.closest('fieldset,form').querySelector('[name=status]')
+  if(select)updateStatusField(select)
+})
+// Meetings have minute precision. Refresh open views even when the week version stays the same.
+let statusTimer
+function refreshStatuses(){
+  clearTimeout(statusTimer)
+  if(document.hidden)return
+  if($('#query').value.trim())renderList()
+  const events=new Map(weekEvents().map(e=>[e.id,e]))
+  for(const label of document.querySelectorAll('.event-status')){
+    const e=events.get(label.dataset.meeting)
+    if(!e)continue
+    const key=statusKey(e)
+    if(!label.classList.contains(key)){
+      label.className='event-status '+key
+      label.textContent=statusLabels[key]
+    }
+  }
+  modal.querySelectorAll('[name=status]').forEach(updateStatusField)
+  statusTimer=setTimeout(refreshStatuses,60000-Date.now()%60000)
+}
+document.addEventListener('visibilitychange',refreshStatuses)
+window.addEventListener('pageshow',refreshStatuses)
 const prepareTimes=setupTimes(modal)
 const catalogs=setupCatalogs({data,save,icon,escape,modal,sync:editing?change=>admin.updateCatalog(change):null})
 const {choice}=catalogs
@@ -359,6 +397,7 @@ function dialog(title,content,submit,action,extra='',wide=false){
     check()
   }
   prepareTimes()
+  modal.querySelectorAll('[name=status]').forEach(updateStatusField)
   if(!modal.open)modal.showModal()
   $('.body').scrollTop=0
 }
@@ -382,8 +421,8 @@ function basics(e){
     </div>
     <div class="meeting-meta">
       <label>Số công văn<input name="reference" maxlength="96" autocomplete="off" placeholder="Số và ký hiệu" value="${escape(e.reference)}"></label>
-      <label>Trạng thái<select name="status">
-        ${Object.entries(statusLabels).map(([key,label])=>`<option value="${key}" ${statusKey(e)===key?'selected':''}>${label}</option>`).join('')}
+      <label>Trạng thái<select name="status" title="Tự động theo giờ họp ở Việt Nam, trừ khi chọn Tạm hoãn">
+        ${Object.entries(statusLabels).map(([key,label])=>`<option value="${key}" ${e.status===key?'selected':''}>${label}</option>`).join('')}
       </select></label>
     </div></div>
     <div class="pair">${field('date','Ngày',e.date,'date',true)}${field('time','Giờ bắt đầu',e.time,'time',true)}</div>
@@ -496,7 +535,8 @@ $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instruc
   ${web?'<h3>Lịch công khai</h3><p>Mọi người đều xem được lịch đã công bố. Chọn Soạn lịch và đăng nhập quản trị. Khi bấm Lưu, xác nhận nhập hoặc xóa, thay đổi được áp dụng cho mọi người. Chọn Lịch cũ để duyệt bản nháp đã lưu trên máy trước đây. Tệp nguồn chỉ được đọc trên máy.</p>':''}
   <h3>1. Chọn tệp</h3><p>Chọn nhiều tệp cùng lúc bằng Ctrl hoặc Shift, hoặc kéo thả các tệp Word (.docx) và PDF vào trang. Với PDF scan, ứng dụng tự nhận dạng chữ tiếng Việt ngay trên máy. Nếu PDF có lớp chữ bị lỗi, bấm mũi tên cạnh Nhập tệp, chọn “Luôn dùng OCR cho PDF” rồi nhập lại. Nên dùng bản quét rõ, đúng chiều. Với bảng lịch 9 cột, ưu tiên nhập Word.</p>
   <h3>2. Kiểm tra thông tin</h3><p>Đối chiếu tiêu đề, số công văn, ngày và giờ với văn bản gốc. Nếu Word chưa có số, hãy chọn bản PDF đã đóng dấu hoặc nhập cả hai tệp cùng lúc. Có thể điền hoặc sửa số và ký hiệu trước khi lưu. Phần mềm nhận dạng theo mẫu câu nên có thể bỏ sót hoặc đọc nhầm. Chọn từng mục trong danh sách để xem và sửa. Đánh dấu các mục muốn nhập. Khi khớp ngày, giờ và tiêu đề, mục Bổ sung số CV chỉ điền số còn thiếu vào lịch cũ. Các bản trùng không tạo thêm cuộc họp. Mốc chuẩn bị và mục chưa rõ được bỏ chọn sẵn.</p>
-  <h3>3. Hoàn thiện lịch</h3><p>Nhập giờ từ 00:00 đến 23:59 hoặc bấm biểu tượng đồng hồ. Ví dụ, 2 giờ chiều nhập 14:00 hoặc 1400. Chọn Đang diễn ra (mặc định), Sắp diễn ra hoặc Tạm hoãn. Trạng thái chỉ thay đổi khi người soạn sửa và lưu lịch. Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
+  <h3>3. Hoàn thiện lịch</h3><p>Nhập giờ từ 00:00 đến 23:59 hoặc bấm biểu tượng đồng hồ. Ví dụ, 2 giờ chiều nhập 14:00 hoặc 1400. Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
+  <p>Lịch mặc định là <b>Sắp diễn ra</b> và tự chuyển sang <b>Đang diễn ra</b> khi đến giờ họp theo giờ Việt Nam. Hội nghị cả ngày không ghi giờ bắt đầu sẽ chuyển lúc 00:00 ngày họp. Nếu chọn <b>Tạm hoãn</b>, lịch giữ nguyên cho đến khi bạn chọn lại trạng thái theo giờ và lưu.</p>
   <p>Nếu hội nghị diễn ra cả sáng và chiều, đánh dấu <b>Cả ngày</b>. Có thể để trống giờ bắt đầu hoặc nhập giờ khai mạc. Word và PDF chỉ ghi hội nghị một lần, thêm “(Cả ngày)” cuối nội dung công tác, sau số công văn nếu có.</p>
   <p>Bấm mũi tên bên phải mỗi ô để chọn từ danh sách hoặc gõ trực tiếp. Mở Phân công và thành phần tham dự để chọn người, đơn vị. Với ô nhiều dòng, bấm lại để bỏ chọn. Vào Danh mục để thêm, sửa hoặc xóa lựa chọn cho các lần sau.</p>
   <h3>4. Xuất lịch</h3><p>Chọn Xuất lịch rồi bấm Tải Word hoặc Tải PDF. Cả hai bản đều giữ 9 cột. Màu xanh dương chỉ cuộc họp sắp diễn ra, màu đỏ chỉ cuộc họp tạm hoãn.</p>

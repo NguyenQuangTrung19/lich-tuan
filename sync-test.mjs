@@ -70,10 +70,22 @@ if(process.argv[1].endsWith('sync-test.mjs'))test('Đăng nhập, lưu nhiều t
   assert.equal(saved.status,200)
   const {version}=await saved.json()
   assert.equal((await (await send('editor',session)).json()).length,2)
+  // Existing records may have an obsolete status. Reading must not change the version.
+  const current=await (await send(a)).json()
+  assert.equal(current.events[0].status,Date.now()>=Date.parse(a+'T08:00:00+07:00')?'active':'upcoming')
+  assert.equal(current.version,version)
   assert.equal((await send('sync',session,[week(a,version,true),week(b,'old')])).status,409)
   assert.equal((await (await send('weeks')).json()).length,2)
   assert.equal((await send('sync',session,[week(a,version,true),week(b,version)])).status,200)
   assert.deepEqual((await (await send('weeks')).json()).map(w=>w.start),[b])
+  const past=week('2020-01-06'),future=week('2099-01-05')
+  past.schedule.events[0].status='upcoming'
+  past.schedule.events.push({...past.schedule.events[0],status:'postponed'})
+  future.schedule.events[0].status='active'
+  assert.equal((await send('sync',session,[past,future])).status,200)
+  assert.deepEqual((await (await send(past.start)).json()).events.map(e=>e.status),['active','postponed'])
+  const records=await (await send('editor',session)).json()
+  assert.equal(records.find(w=>w.start===future.start).events[0].status,'upcoming')
   assert.equal((await send('session',session,null,'DELETE')).status,204)
   assert.equal((await send('editor',session)).status,401)
   assert.equal((await catalog()).status,401)

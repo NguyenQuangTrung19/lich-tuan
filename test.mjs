@@ -92,6 +92,27 @@ test('Không bỏ cuộc họp khác chỉ vì cùng giờ',()=>{
   assert.equal(similar(e,{...e,date:'2026-12-25'}),false)
 })
 
+test('Trạng thái theo giờ Việt Nam, kể cả lịch cũ, lịch cả ngày và bản xuất',()=>{
+  const date='2027-03-15'
+  const start=Date.parse('2027-03-15T01:30:00Z')
+  const midnight=Date.parse('2027-03-14T17:00:00Z')
+  const e={date,time:'08:30',title:'Hội nghị'}
+  assert.equal(statusText({date},start),'Sắp diễn ra')
+  for(const status of [undefined,'active','upcoming']){
+    assert.equal(statusText({...e,status},start-1),'Sắp diễn ra')
+    assert.equal(statusText({...e,status},start),'Đang diễn ra')
+  }
+  assert.equal(statusText({...e,allDay:true},midnight),'Sắp diễn ra')
+  const allDay={...e,time:'',allDay:true}
+  assert.equal(statusText(allDay,midnight-1),'Sắp diễn ra')
+  assert.equal(statusText(allDay,midnight),'Đang diễn ra')
+  const paused={...e,status:'postponed'}
+  for(const now of [start-1,start,start+86400000])assert.equal(statusText(paused,now),'Tạm hoãn')
+  const colors=now=>weekRows([e,paused],date,now).filter(r=>r.style).map(r=>r.style.fill)
+  assert.deepEqual(colors(start-1),['E6F1FF','FDE2E2'])
+  assert.deepEqual(colors(start),['FDE2E2'])
+})
+
 test('Hội nghị cả ngày chỉ in một lần và giữ giờ khai mạc nếu có',()=>{
   const date='2027-03-15'
   for(const time of ['','08:30']){
@@ -167,7 +188,7 @@ test('Đọc số và ký hiệu của văn bản đang nhập, bỏ qua các v�
   const invite='GIẤY MỜI\nHọp giao ban\nKính gửi: các đơn vị\nTheo Công văn\nsố 14-CV/ĐU\nThời gian: 14 giờ ngày 14/03/2027'
   const [e]=parseLetter('Số: 3861-CV/BNCTU\n'+invite)
   assert.equal(e.reference,'3861-CV/BNCTU')
-  assert.equal(statusText(e),'Đang diễn ra')
+  assert.equal(statusText(e,Date.parse('2027-03-14T06:59:59Z')),'Sắp diễn ra')
   assert.equal(meetingTitle(e),'Họp giao ban (Theo 3861-CV/BNCTU)')
   assert.equal(meetingTitle({...e,title:meetingTitle(e)}),meetingTitle(e))
   assert.equal(parseLetter('Số       -CV/BNCTU\n'+invite)[0].reference,'')

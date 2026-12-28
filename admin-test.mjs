@@ -10,8 +10,12 @@ const browser=await chromium.launch({channel:'msedge'})
 const errors=[]
 let offline=false,catalogOffline=false
 try{
-  async function open(url){
+  async function open(url,liveClock=false){
     const p=await browser.newPage({locale:'vi-VN',viewport:{width:1366,height:768}})
+    if(liveClock){
+      await p.clock.install({time:new Date('2027-01-04T07:28:00+07:00')})
+      await p.clock.pauseAt(new Date('2027-01-04T07:29:59+07:00'))
+    }else await p.clock.setFixedTime(new Date('2027-01-04T07:00:00+07:00'))
     p.on('pageerror',e=>errors.push(e.message))
     p.on('dialog',d=>d.accept())
     p.setDefaultTimeout(7000)
@@ -101,6 +105,15 @@ try{
   assert.match(await reader.innerText('.entry.postponed'),/Thảo luận \(Theo 123\/GM-UBND\)/)
   assert.match(await reader.innerText('.entry.postponed .event-status'),/Tạm hoãn/)
   assert.equal(await reader.locator('.entry').count(),2)
+  const watch=await open(site+'?tuan='+day,true)
+  await watch.click('.all-day-slot .entry')
+  assert.equal(await watch.innerText('.meeting .event-status'),'Sắp diễn ra')
+  await watch.clock.fastForward(1000)
+  assert.equal(await watch.innerText('.meeting .event-status'),'Đang diễn ra')
+  assert.equal(await watch.innerText('.all-day-slot .event-status'),'Đang diễn ra')
+  await watch.clock.fastForward(90*60000)
+  assert.equal(await watch.innerText('.entry.postponed .event-status'),'Tạm hoãn')
+  await watch.close()
   const other=await open(site+'?tuan='+day+'#soan')
   await other.evaluate(()=>localStorage.setItem('lich-tuan-hoa-hoi-v1',JSON.stringify({
     start:'2027-01-04',numbers:{},events:[],catalogs:{place:['Hội trường A','Hội trường B','Phòng máy B']}

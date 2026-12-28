@@ -546,6 +546,7 @@ body.locked main,body.locked header{visibility:hidden}
 .meeting-meta option{color:var(--ink);background:white}
 .meeting-meta option[value=upcoming]{color:#1854a1}
 .meeting-meta option[value=postponed]{color:#ad202b}
+.meeting-meta option:disabled{color:#788799}
 @media(max-height:800px) and (min-width:761px){
   .editor .body{row-gap:10px;padding-block:15px}
   .editor .assign-fields{row-gap:8px;margin-top:8px}

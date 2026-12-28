@@ -1,5 +1,5 @@
 import {changeCatalog,defaults} from './catalog-data.js'
-import {statusLabels} from './schedule.js'
+import {statusKey,statusLabels} from './schedule.js'
 // Only structured meeting fields may cross the upload boundary.
 const keys=['date','time','title','status','reference','place','chair','guests','prepare','lead','staff']
 const dayMs=86400000
@@ -16,6 +16,12 @@ export function validWeek(start,body){
     (e.reference===undefined||e.reference.length<=96)&&
     validDate(e.date)&&e.date>=start&&Date.parse(e.date)-Date.parse(start)<7*dayMs&&
     typeof e.time==='string'&&((e.allDay&&e.time==='')||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(e.time))&&e.title?.trim())
+}
+// Compute statuses on read without changing the version of a published week.
+function readSchedule(schedule,now=Date.now()){
+  const week=JSON.parse(schedule)
+  for(const e of week.events)e.status=statusKey(e,now)
+  return week
 }
 async function digest(value){
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
@@ -88,7 +94,7 @@ async function admin(request,env,path){
   if(path==='/catalogs')return catalogs(request,db)
   if(path==='/editor'&&request.method==='GET'){
     const rows=await db.prepare('SELECT start,version,schedule FROM publications').all()
-    return reply(200,rows.results.map(({start,version,schedule})=>({start,version,...JSON.parse(schedule)})))
+    return reply(200,rows.results.map(({start,version,schedule})=>({start,version,...readSchedule(schedule,now)})))
   }
   if(path!=='/sync'||request.method!=='POST')return reply(405)
   if(request.headers.get('content-type')!=='application/json')return reply(415)
@@ -133,7 +139,7 @@ async function handle(request,env){
   if(!validDate(start)||new Date(start).getUTCDay()!==1)return reply(400)
   if(method==='GET'){
     const row=await db.prepare('SELECT start,version,modified,schedule FROM publications WHERE start=?').bind(start).first()
-    return row?reply(200,{start,version:row.version,modified:row.modified,...JSON.parse(row.schedule)}):reply(404)
+    return row?reply(200,{start,version:row.version,modified:row.modified,...readSchedule(row.schedule)}):reply(404)
   }
   const token=/^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization'))?.[1]
   if(!token||await digest(token)!==env.ADMIN_SHA256)return reply(403)
