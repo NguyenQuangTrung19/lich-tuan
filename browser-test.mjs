@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 import {unzipSync,strFromU8} from 'fflate'
 import {readFile} from 'node:fs/promises'
+import {getDocument,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs'
 
 const browser=await chromium.launch({channel:'msedge',headless:true})
 try {
@@ -160,13 +161,32 @@ try {
     if(ext==='docx'){
       const xml=strFromU8(unzipSync(buffer)['word/document.xml'])
       assert.doesNotMatch(xml,/Trạng thái|Tạm hoãn|Đang diễn ra|Sắp diễn ra|Đã diễn ra/)
-      assert.equal(xml.match(/w:fill="EDF0F3"/g)?.length,7)
-      assert.equal(xml.match(/w:fill="E6F1FF"/g)?.length,14)
+      assert.doesNotMatch(xml,/EDF0F3|E6F1FF|465567|1854A1/i)
+      const regular=xml.match(/<w:tr>.*?<\/w:tr>/gs).filter(r=>/Họp hôm qua|Họp giao ban|Họp chuyên đề|Hội nghị toàn quốc/.test(r))
+      assert.equal(regular.length,4)
+      for(const row of regular){
+        assert.equal(row.match(/w:fill="FFFFFF"/g)?.length,9)
+        assert.ok(row.match(/w:color w:val="000000"/g)?.length>=9)
+      }
       assert.equal(xml.match(/w:fill="FDE2E2"/g)?.length,7)
       assert.match(xml,/w:color w:val="B4232B"/)
       assert.equal(xml.match(/\(Theo 3861-CV\/BNCTU\)/g)?.length,1)
       assert.ok(xml.includes(fullTitle))
       assert.equal(xml.match(/\(Cả ngày\)/g)?.length,1)
+    }else{
+      const pdf=getDocument({data:new Uint8Array(buffer)})
+      try{
+        const doc=await pdf.promise
+        const colors=new Set()
+        for(let n=1;n<=doc.numPages;n++){
+          const {fnArray,argsArray}=await (await doc.getPage(n)).getOperatorList()
+          fnArray.forEach((op,i)=>{
+            if(op===OPS.setFillRGBColor)colors.add(argsArray[i][0].toUpperCase())
+          })
+        }
+        colors.delete('#FFFFFF')
+        assert.deepEqual(colors,new Set(['#000000','#B4232B','#FDE2E2']))
+      }finally{await pdf.destroy()}
     }
     const mimeType=ext==='docx'?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/pdf'
     await page.setInputFiles('#files',{name:'week.'+ext,mimeType,buffer})

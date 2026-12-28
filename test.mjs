@@ -113,10 +113,9 @@ test('Trạng thái theo giờ Việt Nam, kể cả lịch cũ, lịch cả ng�
   assert.equal(statusText({...e,date:'2026-12-31',time:'23:59'},Date.parse('2026-12-31T17:00:00Z')),'Đã diễn ra')
   const paused={...e,status:'postponed'}
   for(const now of [start-1,start,start+86400000])assert.equal(statusText(paused,now),'Tạm hoãn')
-  const colors=now=>weekRows([e,paused],date,now).filter(r=>r.style).map(r=>r.style.fill)
-  assert.deepEqual(colors(start-1),['E6F1FF','FDE2E2'])
-  assert.deepEqual(colors(start),['FDE2E2'])
-  assert.deepEqual(colors(nextDay),['EDF0F3','FDE2E2'])
+  const events=['upcoming','active','completed','postponed'].map(status=>({...e,status}))
+  const rows=weekRows(events,date).filter(r=>r.values[2])
+  assert.deepEqual(rows.map(r=>r.style),[undefined,undefined,undefined,{color:'B4232B',fill:'FDE2E2'}])
 })
 
 test('Hội nghị cả ngày chỉ in một lần và giữ giờ khai mạc nếu có',()=>{

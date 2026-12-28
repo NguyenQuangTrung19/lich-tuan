@@ -1,6 +1,6 @@
-import {add,display,meetingTitle,period,statusKey,weekdays} from './schedule.js'
+import {add,display,meetingTitle,period,weekdays} from './schedule.js'
 
-// The fill also identifies the status when the nine-column table is imported.
+// Keep the blue and gray fills for imports from earlier versions only.
 export const statusStyles={
   upcoming:{color:'1854A1',fill:'E6F1FF'},
   completed:{color:'465567',fill:'EDF0F3'},
@@ -9,7 +9,7 @@ export const statusStyles={
 
 // The two outputs share the same nine columns. The date and session cells
 // span multiple meetings, so only the meeting-specific cells get colored.
-export function weekRows(events,start,now=Date.now()){
+export function weekRows(events,start){
   const rows=[]
   for(let i=0;i<7;i++){
     const date=add(start,i)
@@ -23,7 +23,7 @@ export function weekRows(events,start,now=Date.now()){
       for(const [j,e] of list.entries()){
         const values=[rows.length===dayStart?weekdays[i]+'\n'+display(date):'',j?'':session,
           (e.time?e.time.replace(':','g')+'. ':'')+(e.title?meetingTitle(e):''),e.chair,e.guests,e.prepare,e.place,e.lead,e.staff]
-        rows.push({values,style:e.title?statusStyles[statusKey(e,now)]:undefined,sessionSpan:j?0:list.length,daySpan:0,
+        rows.push({values,style:e.status==='postponed'?statusStyles.postponed:undefined,sessionSpan:j?0:list.length,daySpan:0,
           keep:i>=5||(session!=='Tối'&&daily.length<=5)})
       }
     }

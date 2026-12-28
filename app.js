@@ -500,7 +500,7 @@ $('#more').onclick=()=>{
 $('#export').onclick=()=>{
   const list=weekEvents()
   dialog('Xuất lịch tuần',`<div class="summary">${icon('FileText')}<div><strong>${range()} · ${list.length} lịch</strong><p>Word hoặc PDF · A4 ngang · 9 cột</p></div></div>
-    <p>Xuất toàn bộ tuần, kể cả các mục đang ẩn khi lọc. Lịch sắp diễn ra có nền xanh dương, lịch đã diễn ra có nền xám và lịch tạm hoãn có nền đỏ.</p>
+    <p>Xuất toàn bộ tuần, kể cả các mục đang ẩn khi lọc. Chỉ lịch tạm hoãn có chữ đỏ trên nền đỏ nhạt. Các lịch khác dùng chữ đen trên nền trắng.</p>
     <div class="pair">${weekField()}${field('issue','Ngày lập lịch',today(),'date')}</div>
     ${field('signer','Họ tên người ký (có thể để trống)')}
     <p>Mẫu Đảng ủy xã Hòa Hội · Phó Chánh Văn phòng</p>`,icon('Download')+'Tải Word',async (form,button)=>{
@@ -541,7 +541,7 @@ $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instruc
   <p>Lịch mặc định là <b>Sắp diễn ra</b>, tự chuyển sang <b>Đang diễn ra</b> khi đến giờ họp và <b>Đã diễn ra</b> lúc 00:00 ngày hôm sau theo giờ Việt Nam. Hội nghị cả ngày không ghi giờ khai mạc bắt đầu lúc 00:00 ngày họp. Nếu chọn <b>Tạm hoãn</b>, lịch giữ nguyên cho đến khi bạn bỏ hoãn và lưu.</p>
   <p>Nếu hội nghị diễn ra cả sáng và chiều, đánh dấu <b>Cả ngày</b>. Có thể để trống giờ bắt đầu hoặc nhập giờ khai mạc. Word và PDF chỉ ghi hội nghị một lần, thêm “(Cả ngày)” cuối nội dung công tác, sau số công văn nếu có.</p>
   <p>Bấm mũi tên bên phải mỗi ô để chọn từ danh sách hoặc gõ trực tiếp. Mở Phân công và thành phần tham dự để chọn người, đơn vị. Với ô nhiều dòng, bấm lại để bỏ chọn. Vào Danh mục để thêm, sửa hoặc xóa lựa chọn cho các lần sau.</p>
-  <h3>4. Xuất lịch</h3><p>Chọn Xuất lịch rồi bấm Tải Word hoặc Tải PDF. Cả hai bản đều giữ 9 cột. Lịch sắp diễn ra có nền xanh dương, lịch đang diễn ra có nền trắng, lịch đã diễn ra có nền xám và lịch tạm hoãn có nền đỏ.</p>
+  <h3>4. Xuất lịch</h3><p>Chọn Xuất lịch rồi bấm Tải Word hoặc Tải PDF. Cả hai bản đều giữ 9 cột. Chỉ lịch tạm hoãn có chữ đỏ trên nền đỏ nhạt. Các lịch khác dùng chữ đen trên nền trắng.</p>
   <div class="summary">${icon('LockKeyhole')}<p>${web?'Lịch đã lưu là lịch công khai. Hãy đăng xuất khi dùng xong trên máy chung. Sáu danh mục được đồng bộ giữa các máy đã đăng nhập quản trị.':'Dữ liệu lưu trên máy này. Hãy xuất Word trước khi chuyển máy.'}${seed.length?' Bản nội bộ chứa sẵn lịch mẫu, chỉ dùng trong cơ quan.':''}</p></div></div>`,'Đã hiểu')
 
 
