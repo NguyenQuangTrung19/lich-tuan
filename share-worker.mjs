@@ -1,4 +1,5 @@
 import {changeCatalog,defaults} from './catalog-data.js'
+import {statusLabels} from './schedule.js'
 // Only structured meeting fields may cross the upload boundary.
 const keys=['date','time','title','status','reference','place','chair','guests','prepare','lead','staff']
 const dayMs=86400000
@@ -10,11 +11,11 @@ export function validWeek(start,body){
     !Array.isArray(body.events)||body.events.length>500||
     Object.keys(body).some(k=>!['events','number'].includes(k)))return false
   return body.events.every(e=>e&&typeof e==='object'&&
-    Object.entries(e).every(([k,v])=>keys.includes(k)&&typeof v==='string'&&v.length<=8192)&&
-    (e.status===undefined||['active','postponed'].includes(e.status))&&
+    Object.entries(e).every(([k,v])=>k==='allDay'?typeof v==='boolean':keys.includes(k)&&typeof v==='string'&&v.length<=8192)&&
+    (e.status===undefined||Object.hasOwn(statusLabels,e.status))&&
     (e.reference===undefined||e.reference.length<=96)&&
     validDate(e.date)&&e.date>=start&&Date.parse(e.date)-Date.parse(start)<7*dayMs&&
-    typeof e.time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(e.time)&&e.title?.trim())
+    typeof e.time==='string'&&((e.allDay&&e.time==='')||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(e.time))&&e.title?.trim())
 }
 async function digest(value){
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))

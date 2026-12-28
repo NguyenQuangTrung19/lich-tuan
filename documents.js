@@ -1,6 +1,6 @@
 import {unzipSync,zipSync,strFromU8,strToU8} from 'fflate'
 import {createScanner,needsOCR} from './ocr.js'
-import {headings,red,tint,weekRows} from './week-output.js'
+import {headings,statusStyles,weekRows} from './week-output.js'
 import {getDate,letterhead,parseLetter,parseRow,plain,simpleTable} from './schedule.js'
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -38,7 +38,10 @@ function readWord(bytes) {
       const event=parseRow(row,date,session)
       if(event){
         const contentCell=parts(source[header+1+index],'tc')[2]
-        if(parts(contentCell,'shd').some(sh=>sh.getAttributeNS(w,'fill')===tint))event.status='postponed'
+        const fill=parts(contentCell,'shd')[0]?.getAttributeNS(w,'fill')?.toUpperCase()
+        for(const [status,style] of Object.entries(statusStyles)){
+          if(fill===style.fill)event.status=status
+        }
         rows.push(event)
       }
     }
@@ -112,8 +115,12 @@ async function readGrid(page,items,state) {
     state.session=cells[1]||state.session
     const event=parseRow(cells,state.date,state.session)
     const offset=((top+3)*width+cols[2]+3)*4
-    if(event&&Math.abs(data[offset]-253)<3&&Math.abs(data[offset+1]-226)<3&&Math.abs(data[offset+2]-226)<3)event.status='postponed'
-    if(event)result.push(event)
+    if(!event)continue
+    for(const [status,{fill}] of Object.entries(statusStyles)){
+      const rgb=fill.match(/../g).map(hex=>parseInt(hex,16))
+      if(rgb.every((v,j)=>Math.abs(data[offset+j]-v)<3))event.status=status
+    }
+    result.push(event)
   }
   return result
 }
@@ -262,7 +269,7 @@ export function exportWeek(events,start,number,issue,signer) {
   const table=parts(doc,'tbl')[1]
   const proto=parts(table,'tr').at(-1)
   proto.remove()
-  for(const {values,postponed,daySpan,sessionSpan,keep} of weekRows(events,start)){
+  for(const {values,style,daySpan,sessionSpan,keep} of weekRows(events,start)){
     const row=proto.cloneNode(true)
     parts(row,'tc').forEach((cell,c)=>{
       const prop=parts(cell,'tcPr')[0]
@@ -270,13 +277,13 @@ export function exportWeek(events,start,number,issue,signer) {
         const merge=doc.createElementNS(w,'w:vMerge')
         merge.setAttributeNS(w,'w:val',(c===0?daySpan:sessionSpan)?'restart':'continue')
         prop.insertBefore(merge,parts(prop,'tcBorders')[0]||prop.firstChild.nextSibling)
-      }else if(postponed){
+      }else if(style){
         const fill=parts(prop,'shd')[0]
         fill.removeAttributeNS(w,'themeFill')
-        fill.setAttributeNS(w,'w:fill',tint)
+        fill.setAttributeNS(w,'w:fill',style.fill)
         for(const color of parts(cell,'color')){
           color.removeAttributeNS(w,'themeColor')
-          color.setAttributeNS(w,'w:val',red)
+          color.setAttributeNS(w,'w:val',style.color)
         }
       }
       const p=parts(cell,'p')[0]

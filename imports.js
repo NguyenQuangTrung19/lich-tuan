@@ -32,7 +32,7 @@ export function planImports(existing,entries){
   const actions=entries.map(({event,uncertain})=>{
     const item=identify(event)
     const action={kind:'add',event,reference:item.reference,uncertain}
-    if(!event.date||!event.time||!item.title)return action
+    if(!event.date||(!event.time&&!event.allDay)||!item.title)return action
     const found=bucket(schedule,event).filter(old=>matches(old,item))
     if(found.length>1)return {...action,kind:'ambiguous'}
     const old=found[0]

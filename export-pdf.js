@@ -1,5 +1,5 @@
 import pdfMake from 'pdfmake/build/pdfmake.min.js'
-import {headings,red,tint,weekRows} from './week-output.js'
+import {headings,weekRows} from './week-output.js'
 
 let ready=false
 export async function exportPdf(events,start,number,issue,signer){
@@ -20,7 +20,7 @@ export async function exportPdf(events,start,number,issue,signer){
       const span=c===0?row.daySpan:c===1?row.sessionSpan:1
       if(!span)return {}
       return {text:text||' ',rowSpan:span,alignment:c===2?'left':'center',
-        ...(row.postponed&&c>=2?{color:'#'+red,fillColor:'#'+tint}:{})}
+        ...(row.style&&c>=2?{color:'#'+row.style.color,fillColor:'#'+row.style.fill}:{})}
     }))
   }
   const dontBreakRows=body.slice(2).every(row=>row.every(({text},c)=>!text||

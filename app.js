@@ -2,7 +2,7 @@ import {createElement, CircleCheck, CircleQuestionMark, Plus, Download, ChevronL
 import {add,display,getDate,iso,local,monday,order,period,plain,similar,weekdays,weekNumber} from './schedule.js'
 import {planImports,mergeImports} from './imports.js'
 import {exportPdf} from './export-pdf.js'
-import {meetingTitle,pairLetterCopies,statusText} from './schedule.js'
+import {meetingTitle,pairLetterCopies,statusKey,statusLabels,statusText} from './schedule.js'
 import {extract,exportWeek} from './documents.js'
 import {setupCatalogs} from './catalogs.js'
 import {normalizeTime,setupTimes} from './time-field.js'
@@ -109,12 +109,12 @@ function renderNav(events,full){
   }).join('')
 }
 function badge(e){
-  return `<span class="event-status ${e.status==='postponed'?'paused':''}" title="Trạng thái">${statusText(e)}</span>`
+  return `<span class="event-status ${statusKey(e)}" title="Trạng thái">${statusText(e)}</span>`
 }
 function entry(e){
-  const j=sessions.indexOf(period(e.time))
+  const j=e.allDay?0:sessions.indexOf(period(e.time))
   return `<button class="entry session${j} ${e.status==='postponed'?'postponed':''}" data-id="${escape(e.id)}">
-    <span class="time">${e.time}</span>
+    ${e.time?`<span class="time">${escape(e.time)}</span>`:''}
     <span class="details"><strong>${escape(meetingTitle(e))}</strong>${e.place?`<small>${icon('MapPin')}${escape(e.place)}</small>`:''}</span>
     ${badge(e)}<span class="edit">${icon('Pencil')}</span></button>`
 }
@@ -123,18 +123,20 @@ function dayButton(date,i){
     <strong>${weekdays[i]}</strong><span>${dayLabel(date)}</span></button>`
 }
 function grid(events){
-  const columns=events.some(e=>period(e.time)==='Tối')?sessions:sessions.slice(0,2)
-  const head=columns.map((session,j)=>`<div class="session${j}">${icon(marks[j])}${session}<span>${events.filter(e=>period(e.time)===session).length}</span><small class="status-label">Trạng thái</small></div>`).join('')
+  const columns=events.some(e=>!e.allDay&&period(e.time)==='Tối')?sessions:sessions.slice(0,2)
+  const head=columns.map((session,j)=>`<div class="session${j}">${icon(marks[j])}${session}<span>${events.filter(e=>e.allDay?j<2:period(e.time)===session).length}</span><small class="status-label">Trạng thái</small></div>`).join('')
   const rows=weekDays().map((d,i)=>{
     const daily=events.filter(e=>e.date===d)
+    const allDay=daily.filter(e=>e.allDay)
+    const spanning=allDay.length?`<div class="slot all-day-slot">${allDay.map(entry).join('')}</div>`:''
     const cells=columns.map((session,j)=>{
-      const meetings=daily.filter(e=>period(e.time)===session)
+      const meetings=daily.filter(e=>!e.allDay&&period(e.time)===session)
       const title=`Thêm lịch ${session.toLowerCase()} ${dayLabel(d)}`
       return `<div class="slot session${j} ${meetings.length?'':'vacant'}">
         ${meetings.map(entry).join('')}
         <button data-new="${d}" data-hour="${['08:00','14:00','19:00'][j]}" aria-label="${title}" title="${title}" class="slot-add">${icon('Plus')}</button></div>`
     }).join('')
-    return `<div class="calendar-row ${d===today()?'current':''} ${i>4?'weekend':''}">${dayButton(d,i)}${cells}</div>`
+    return `<div class="calendar-row ${d===today()?'current':''} ${i>4?'weekend':''}">${dayButton(d,i)}${spanning}${cells}</div>`
   }).join('')
   return `<div class="matrix" style="--cols:${columns.length}"><div class="matrix-head"><div>Thứ / Ngày</div>${head}</div>${rows}</div>`
 }
@@ -243,7 +245,7 @@ function previewEntry(button){
     if(!button.isConnected||modal.open)return
     const e=data.events.find(x=>x.id===button.dataset.id)
     if(!e)return
-    preview.innerHTML=`${badge(e)}<b>${e.time} · ${display(e.date)}</b><strong>${escape(meetingTitle(e))}</strong>`+
+    preview.innerHTML=`${badge(e)}<b>${e.time?escape(e.time)+' · ':''}${display(e.date)}</b><strong>${escape(meetingTitle(e))}</strong>`+
       [['Địa điểm',e.place],['Chủ trì',e.chair],['Tham dự',e.guests],['Chuẩn bị',e.prepare],['LĐVP',e.lead],['CVVP',e.staff]]
         .filter(([,v])=>v).map(([label,value])=>`<p><b>${label}</b><span>${escape(value)}</span></p>`).join('')
     preview.hidden=false
@@ -372,15 +374,16 @@ function field(key,label,value='',type='text',required=false){
     </span></label>`
   return `<label>${label}<input name="${key}" type="${type}" value="${escape(value)}" ${required?'required':''}></label>`
 }
-const area=(key,label,value,required=false)=>`<label>${label}<textarea name="${key}" rows="${required?3:2}" ${required?'required':''}>${escape(value)}</textarea></label>`
 function basics(e){
   return `<div class="meeting-head">
-    ${area('title','Nội dung công tác',e.title,true)}
+    <div class="meeting-subject">
+      <label>Nội dung công tác<textarea name="title" rows="3" required>${escape(e.title)}</textarea></label>
+      <label class="check" title="Hội nghị diễn ra cả sáng và chiều"><input type="checkbox" name="allDay" ${e.allDay?'checked':''}>Cả ngày</label>
+    </div>
     <div class="meeting-meta">
       <label>Số công văn<input name="reference" maxlength="96" autocomplete="off" placeholder="Số và ký hiệu" value="${escape(e.reference)}"></label>
       <label>Trạng thái<select name="status">
-        <option value="active">Đang diễn ra</option>
-        <option value="postponed" ${e.status==='postponed'?'selected':''}>Tạm hoãn</option>
+        ${Object.entries(statusLabels).map(([key,label])=>`<option value="${key}" ${statusKey(e)===key?'selected':''}>${label}</option>`).join('')}
       </select></label>
     </div></div>
     <div class="pair">${field('date','Ngày',e.date,'date',true)}${field('time','Giờ bắt đầu',e.time,'time',true)}</div>
@@ -410,6 +413,7 @@ function edit(e){
   dialog(e.id?'Chỉnh sửa lịch':'Thêm lịch',basics(e),'Lưu lịch',async form=>{
     if(!validTitle(modal))return
     const event=Object.fromEntries(form)
+    event.allDay=form.has('allDay')
     event.title=plain(event.title)
     event.reference=plain(event.reference)
     if(data.events.some(x=>x.id!==e.id && similar(x,event)) && !confirm('Đã có lịch tương tự cùng giờ. Vẫn lưu mục này?'))return
@@ -455,7 +459,7 @@ $('#more').onclick=()=>{
 $('#export').onclick=()=>{
   const list=weekEvents()
   dialog('Xuất lịch tuần',`<div class="summary">${icon('FileText')}<div><strong>${range()} · ${list.length} lịch</strong><p>Word hoặc PDF · A4 ngang · 9 cột</p></div></div>
-    <p>Xuất toàn bộ tuần, kể cả các mục đang ẩn khi lọc. Lịch tạm hoãn được tô đỏ trên cả hai bản.</p>
+    <p>Xuất toàn bộ tuần, kể cả các mục đang ẩn khi lọc. Lịch sắp diễn ra được tô xanh dương, lịch tạm hoãn được tô đỏ.</p>
     <div class="pair">${weekField()}${field('issue','Ngày lập lịch',today(),'date')}</div>
     ${field('signer','Họ tên người ký (có thể để trống)')}
     <p>Mẫu Đảng ủy xã Hòa Hội · Phó Chánh Văn phòng</p>`,icon('Download')+'Tải Word',async (form,button)=>{
@@ -492,9 +496,10 @@ $('#help').onclick=()=>dialog('Hướng dẫn lập lịch',`<div class="instruc
   ${web?'<h3>Lịch công khai</h3><p>Mọi người đều xem được lịch đã công bố. Chọn Soạn lịch và đăng nhập quản trị. Khi bấm Lưu, xác nhận nhập hoặc xóa, thay đổi được áp dụng cho mọi người. Chọn Lịch cũ để duyệt bản nháp đã lưu trên máy trước đây. Tệp nguồn chỉ được đọc trên máy.</p>':''}
   <h3>1. Chọn tệp</h3><p>Chọn nhiều tệp cùng lúc bằng Ctrl hoặc Shift, hoặc kéo thả các tệp Word (.docx) và PDF vào trang. Với PDF scan, ứng dụng tự nhận dạng chữ tiếng Việt ngay trên máy. Nếu PDF có lớp chữ bị lỗi, bấm mũi tên cạnh Nhập tệp, chọn “Luôn dùng OCR cho PDF” rồi nhập lại. Nên dùng bản quét rõ, đúng chiều. Với bảng lịch 9 cột, ưu tiên nhập Word.</p>
   <h3>2. Kiểm tra thông tin</h3><p>Đối chiếu tiêu đề, số công văn, ngày và giờ với văn bản gốc. Nếu Word chưa có số, hãy chọn bản PDF đã đóng dấu hoặc nhập cả hai tệp cùng lúc. Có thể điền hoặc sửa số và ký hiệu trước khi lưu. Phần mềm nhận dạng theo mẫu câu nên có thể bỏ sót hoặc đọc nhầm. Chọn từng mục trong danh sách để xem và sửa. Đánh dấu các mục muốn nhập. Khi khớp ngày, giờ và tiêu đề, mục Bổ sung số CV chỉ điền số còn thiếu vào lịch cũ. Các bản trùng không tạo thêm cuộc họp. Mốc chuẩn bị và mục chưa rõ được bỏ chọn sẵn.</p>
-  <h3>3. Hoàn thiện lịch</h3><p>Nhập giờ từ 00:00 đến 23:59 hoặc bấm biểu tượng đồng hồ. Ví dụ, 2 giờ chiều nhập 14:00 hoặc 1400. Chọn Tạm hoãn để tô đỏ cuộc họp hoặc Đang diễn ra để trở về trạng thái mặc định. Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
+  <h3>3. Hoàn thiện lịch</h3><p>Nhập giờ từ 00:00 đến 23:59 hoặc bấm biểu tượng đồng hồ. Ví dụ, 2 giờ chiều nhập 14:00 hoặc 1400. Chọn Đang diễn ra (mặc định), Sắp diễn ra hoặc Tạm hoãn. Trạng thái chỉ thay đổi khi người soạn sửa và lưu lịch. Bảng tuần chia lịch theo buổi. Trỏ chuột vào một mục để xem nhanh, bấm để sửa. Chọn Danh sách để đọc đầy đủ. Bấm ngày để lọc hoặc bấm số tuần để mở lịch tháng. Dùng nút ba chấm để đổi số tuần hay xóa lịch tuần.</p>
+  <p>Nếu hội nghị diễn ra cả sáng và chiều, đánh dấu <b>Cả ngày</b>. Có thể để trống giờ bắt đầu hoặc nhập giờ khai mạc. Word và PDF chỉ ghi hội nghị một lần, thêm “(Cả ngày)” cuối nội dung công tác, sau số công văn nếu có.</p>
   <p>Bấm mũi tên bên phải mỗi ô để chọn từ danh sách hoặc gõ trực tiếp. Mở Phân công và thành phần tham dự để chọn người, đơn vị. Với ô nhiều dòng, bấm lại để bỏ chọn. Vào Danh mục để thêm, sửa hoặc xóa lựa chọn cho các lần sau.</p>
-  <h3>4. Xuất lịch</h3><p>Chọn Xuất lịch rồi bấm Tải Word hoặc Tải PDF. Cả hai bản đều giữ 9 cột và tô đỏ các cuộc họp tạm hoãn.</p>
+  <h3>4. Xuất lịch</h3><p>Chọn Xuất lịch rồi bấm Tải Word hoặc Tải PDF. Cả hai bản đều giữ 9 cột. Màu xanh dương chỉ cuộc họp sắp diễn ra, màu đỏ chỉ cuộc họp tạm hoãn.</p>
   <div class="summary">${icon('LockKeyhole')}<p>${web?'Lịch đã lưu là lịch công khai. Hãy đăng xuất khi dùng xong trên máy chung. Sáu danh mục được đồng bộ giữa các máy đã đăng nhập quản trị.':'Dữ liệu lưu trên máy này. Hãy xuất Word trước khi chuyển máy.'}${seed.length?' Bản nội bộ chứa sẵn lịch mẫu, chỉ dùng trong cơ quan.':''}</p></div></div>`,'Đã hiểu')
 
 
@@ -516,7 +521,7 @@ function review(entries,errors,scans,legacy=false,fileCount=0){
     const info=warning||e.note||(entries[i].uncertain?'OCR chưa rõ':'')
     rows.push(`<div class="review-line ${kind==='update'?'with-ref':''} ${(target||e).status==='postponed'?'postponed':''}">
       <input type="checkbox" aria-label="Thêm mục ${i+1}" ${select?'checked':''}>
-      <button type="button" data-item="${i}"><span>${e.date?escape(display(e.date)):'Thiếu ngày'} · ${escape(e.time||'Thiếu giờ')}</span>
+      <button type="button" data-item="${i}"><span>${e.date?escape(display(e.date)):'Thiếu ngày'} · ${escape(e.time||(e.allDay?'Cả ngày':'Thiếu giờ'))}</span>
       ${info?`<small>${escape(info)}</small>`:''}<strong>${escape(meetingTitle(e)||'Thiếu nội dung')}</strong></button></div>`)
     return `<article hidden>
       <label class="check"><input type="checkbox" ${select?'checked':''}>${i+1}. ${escape(e.note||'Lịch công tác')}<span class="review-when">${e.date&&e.time?' · '+escape(e.time)+' ngày '+escape(display(e.date)):''}</span>
@@ -567,7 +572,9 @@ function review(entries,errors,scans,legacy=false,fileCount=0){
           return
         }
         const event={}
-        for(const t of card.querySelectorAll('[name]'))event[t.name]=t.name==='date'?getDate(t.value):t.name==='time'?normalizeTime(t.value):t.value.trim()
+        for(const t of card.querySelectorAll('[name]')){
+          event[t.name]=t.type==='checkbox'?t.checked:t.name==='date'?getDate(t.value):t.name==='time'?normalizeTime(t.value):t.value.trim()
+        }
         if(legacy)selectedIds.push(entries[i].event.id)
         pending.push({...event,id:crypto.randomUUID()})
       }
@@ -633,12 +640,13 @@ function review(entries,errors,scans,legacy=false,fileCount=0){
         line.querySelector('strong').textContent=meetingTitle({...plans[i].target,reference:value('reference')})
         return
       }
-      line.querySelector('span').textContent=(value('date')?value('date'):'Thiếu ngày')+' · '+(value('time')||'Thiếu giờ')
+      const allDay=articles[i].querySelector('[name=allDay]').checked
+      line.querySelector('span').textContent=(value('date')||'Thiếu ngày')+' · '+(value('time')||(allDay?'Cả ngày':'Thiếu giờ'))
       articles[i].querySelector('.review-when').textContent=value('date')&&value('time')?' · '+value('time')+' ngày '+value('date'):''
       const hint=articles[i].querySelector('.missing-number')
       if(hint)hint.hidden=!!value('reference').trim()
       line.classList.toggle('postponed',value('status')==='postponed')
-      line.querySelector('strong').textContent=meetingTitle({title:value('title'),reference:value('reference')})||'Thiếu nội dung'
+      line.querySelector('strong').textContent=meetingTitle({title:value('title'),reference:value('reference'),allDay})||'Thiếu nội dung'
     }
   })
   showItem(Math.max(0,articles.findIndex(a=>a.querySelector('input').checked)))
@@ -746,7 +754,7 @@ async function request(path,options={}){
 }
 function showMeeting(e){
   const fields=[['Địa điểm',e.place],['Chủ trì',e.chair],['Tham dự',e.guests],['Chuẩn bị',e.prepare],['LĐVP',e.lead],['CVVP',e.staff]]
-  dialog('Chi tiết lịch',`<div class="meeting">${badge(e)}<b>${escape(e.time)} · ${display(e.date)}</b><h2>${escape(meetingTitle(e))}</h2>${fields.filter(([,v])=>v).map(([label,value])=>`<h3>${label}</h3><p>${escape(value)}</p>`).join('')}</div>`,'Đóng')
+  dialog('Chi tiết lịch',`<div class="meeting">${badge(e)}<b>${e.time?escape(e.time)+' · ':''}${display(e.date)}</b><h2>${escape(meetingTitle(e))}</h2>${fields.filter(([,v])=>v).map(([label,value])=>`<h3>${label}</h3><p>${escape(value)}</p>`).join('')}</div>`,'Đóng')
 }
 function pickPublished(){
   dialog('Tuần có lịch',`<div id="publishedList">${publishedWeeks.slice().reverse().map(({start:d})=>`<button type="button" data-start="${d}">${display(d)} – ${display(add(d,6))} ${icon('ChevronRight')}</button>`).join('')||'<p>Chưa có lịch chung.</p>'}</div>`,'Đóng')

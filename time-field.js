@@ -61,6 +61,15 @@ export function setupTimes(modal){
   })
   return ()=>{
     for(const input of modal.querySelectorAll('.time24')){
+      const allDay=input.closest('fieldset,form').querySelector('[name=allDay]')
+      if(allDay){
+        const updateRequired=()=>{
+          input.required=!allDay.checked
+          input.placeholder=allDay.checked?'Tùy chọn':'HH:mm'
+        }
+        allDay.onchange=updateRequired
+        updateRequired()
+      }
       const check=()=>{
         const time=normalizeTime(input.value)
         if(time&&/^\d{4}$/.test(input.value))input.value=time

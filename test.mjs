@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import worker,{validWeek} from './share-worker.mjs'
 import {planImports,mergeImports} from './imports.js'
+import {weekRows} from './week-output.js'
 import {normalizeTime} from './time-field.js'
 import {normalizeScan,stampedNumber} from './documents.js'
 import {initializeCatalogs,toggleLine} from './catalogs.js'
@@ -91,13 +92,36 @@ test('Không bỏ cuộc họp khác chỉ vì cùng giờ',()=>{
   assert.equal(similar(e,{...e,date:'2026-12-25'}),false)
 })
 
+test('Hội nghị cả ngày chỉ in một lần và giữ giờ khai mạc nếu có',()=>{
+  const date='2027-03-15'
+  for(const time of ['','08:30']){
+    const e={date,time,title:'Hội nghị tổng kết',reference:'GM số 489-GM/ĐU',allDay:true}
+    const rows=weekRows([e],date).filter(r=>r.values[2])
+    assert.equal(rows.length,1)
+    const {values}=rows[0]
+    assert.equal(values.length,9)
+    assert.equal(values[1],'Sáng')
+    assert.equal(values[2],(time?'08g30. ':'')+'Hội nghị tổng kết (Theo GM số 489-GM/ĐU) (Cả ngày)')
+    const parsed=parseRow(values,date)
+    assert.equal(parsed.time,time)
+    assert.equal(parsed.allDay,true)
+    assert.equal(parsed.reference,e.reference)
+    assert.equal(meetingTitle({...e,title:meetingTitle(e)}),meetingTitle(e))
+    assert.equal(planImports([e],[{event:parsed}])[0].kind,'existing')
+  }
+})
+
 test('Chỉ nhận dữ liệu lịch trong đúng tuần, loại tệp và nội dung OCR',()=>{
   const day='2027-03-15'
   const meeting={date:day,time:'14:30',title:'Họp giao ban',chair:'A'}
   const accepts=entry=>validWeek(day,{number:11,events:[entry]})
   assert.equal(accepts(meeting),true)
+  assert.equal(accepts({...meeting,time:'',allDay:true}),true)
+  assert.equal(accepts({...meeting,time:'',allDay:false}),false)
+  assert.equal(accepts({...meeting,allDay:'false'}),false)
   assert.equal(accepts({...meeting,status:'postponed',reference:'3861-CV/BNCTU'}),true)
   assert.equal(accepts({...meeting,status:'active'}),true)
+  assert.equal(accepts({...meeting,status:'upcoming'}),true)
   assert.equal(accepts({...meeting,status:'other'}),false)
   assert.equal(accepts({...meeting,reference:'a'.repeat(97)}),false)
   for(const item of [{file:'invitation.pdf'},{evidence:'OCR'},{date:'2027-03-22'},{date:'2027-02-31'},{time:'24:30'},{title:' '}])

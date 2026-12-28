@@ -1,10 +1,10 @@
 import {catalogKeys,defaults} from './catalog-data.js'
-import {monday,order,weekNumber} from './schedule.js'
+import {monday,order,statusKey,weekNumber} from './schedule.js'
 
 const $=s=>document.querySelector(s)
 const sessionKey='lich-tuan-session-v1'
 const fields=['date','time','title','reference','place','chair','guests','prepare','lead','staff']
-const meeting=e=>({...Object.fromEntries(fields.map(k=>[k,e[k]||''])),status:e.status==='postponed'?'postponed':'active'})
+const meeting=e=>({...Object.fromEntries(fields.map(k=>[k,e[k]||''])),status:statusKey(e),...(e.allDay?{allDay:true}:{})})
 const auth=token=>({Authorization:'Bearer '+token})
 const stored=()=>{
   try{return localStorage.getItem(sessionKey)||sessionStorage.getItem(sessionKey)}catch{return null}

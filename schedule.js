@@ -39,15 +39,27 @@ export function letterhead(text){
 export function letterReference(text){
   return letterhead(text).reference||''
 }
+const allDaySuffix=/\s*\(\s*Cả\s+ngày\s*\)\s*$/iu
 export function splitReference(title){
-  const match=title.match(/\s*\(Theo\s+([0-9][\p{L}\d./–—_\s-]{1,120})\)\s*$/iu)
-  return match?{title:title.slice(0,match.index).trim(),reference:match[1].replace(/\s/g,'')}:{title}
+  const subject=title.replace(allDaySuffix,'')
+  const parts={title:subject}
+  if(subject!==title)parts.allDay=true
+  const match=subject.match(/\s*\(Theo\s+(GM\s+số\s+)?([0-9][\p{L}\d./–—_\s-]{1,120})\)\s*$/iu)
+  if(match){
+    parts.title=subject.slice(0,match.index).trim()
+    parts.reference=(match[1]?'GM số ':'')+match[2].replace(/\s/g,'')
+  }
+  return parts
 }
 export function meetingTitle(e){
   const ref=plain(e.reference||'')
-  return ref&&splitReference(e.title).reference!==ref?e.title+' (Theo '+ref+')':e.title
+  const title=e.title.replace(allDaySuffix,'')
+  const reference=ref&&splitReference(title).reference!==ref?' (Theo '+ref+')':''
+  return title+reference+(e.allDay||title!==e.title?' (Cả ngày)':'')
 }
-export const statusText=e=>e.status==='postponed'?'Tạm hoãn':'Đang diễn ra'
+export const statusLabels={active:'Đang diễn ra',upcoming:'Sắp diễn ra',postponed:'Tạm hoãn'}
+export const statusKey=e=>typeof e.status==='string'&&Object.hasOwn(statusLabels,e.status)?e.status:'active'
+export const statusText=e=>statusLabels[statusKey(e)]
 
 const clockPattern = /(?<![\d/])([01]?\d|2[0-3])\s*(?:(?:giờ|[hg])\s*(?:([0-5]?\d)(?!\d)\s*(?:phút|p\b)?)?|:\s*([0-5]\d)(?!\d))(?:\s*(?:buổi\s+)?(chiều|tối|sáng|trưa|[ap]\.?m\.?))?(?![\p{L}\d])/giu
 function clock(match,session='') {
@@ -63,7 +75,8 @@ function clock(match,session='') {
 export function parseRow(cells,date,session=cells[1]||'') {
   const content = plain(cells[2]||'')
   if(!content) return null
-  const m = [...content.matchAll(clockPattern)][0]
+  const first = [...content.matchAll(clockPattern)][0]
+  const m = allDaySuffix.test(content)&&first?.index>0 ? null : first
   const [, , ,chair,guests,prepare,place,lead,staff] = cells
   return {date,time:m ? clock(m,session) : '',...splitReference(m ? content.replace(m[0],'').replace(/^\s*[.:\-–]?\s*/,'') : content),
     chair,guests,prepare,place,lead,staff}
@@ -170,7 +183,7 @@ export function simpleTable(lines) {
 
 const words = text => new Set(text.toLowerCase().match(/[\p{L}\d]+/gu))
 export function similar(a,b) {
-  if(!a.date || !a.time || a.date!==b.date || a.time!==b.time) return false
+  if(!a.date || (!a.time&&!(a.allDay&&b.allDay)) || a.date!==b.date || a.time!==b.time) return false
   const x=words(a.title),y=words(b.title)
   const common = [...x].filter(w=>y.has(w)).length
   return common===x.size && common===y.size || common>=6 && common/Math.min(x.size,y.size)>.84

@@ -1,6 +1,10 @@
-import {add,display,meetingTitle,period,weekdays} from './schedule.js'
+import {add,display,meetingTitle,period,statusKey,weekdays} from './schedule.js'
 
-export const red='B4232B', tint='FDE2E2'
+// The fill also identifies the status when the nine-column table is imported.
+export const statusStyles={
+  upcoming:{color:'1854A1',fill:'E6F1FF'},
+  postponed:{color:'B4232B',fill:'FDE2E2'}
+}
 
 // The two outputs share the same nine columns. The date and session cells
 // span multiple meetings, so only the meeting-specific cells get colored.
@@ -11,13 +15,14 @@ export function weekRows(events,start){
     const daily=events.filter(e=>e.date===date)
     const dayStart=rows.length
     for(const session of ['Sáng','Chiều','Tối']){
-      const list=daily.filter(e=>period(e.time)===session)
+      // Print one entry under the morning session, even when it covers both.
+      const list=daily.filter(e=>(e.allDay?'Sáng':period(e.time))===session)
       if(!list.length&&(session==='Tối'||i>=5&&session==='Chiều'))continue
       if(!list.length)list.push({})
       for(const [j,e] of list.entries()){
         const values=[rows.length===dayStart?weekdays[i]+'\n'+display(date):'',j?'':session,
-          e.time?e.time.replace(':','g')+'. '+meetingTitle(e):'',e.chair,e.guests,e.prepare,e.place,e.lead,e.staff]
-        rows.push({values,postponed:e.status==='postponed',sessionSpan:j?0:list.length,daySpan:0,
+          (e.time?e.time.replace(':','g')+'. ':'')+(e.title?meetingTitle(e):''),e.chair,e.guests,e.prepare,e.place,e.lead,e.staff]
+        rows.push({values,style:statusStyles[statusKey(e)],sessionSpan:j?0:list.length,daySpan:0,
           keep:i>=5||(session!=='Tối'&&daily.length<=5)})
       }
     }
